@@ -383,3 +383,507 @@ than 100,000 notification records.
 
 Query performance will be verified using EXPLAIN ANALYZE
 against seeded data.
+
+## 6. API Contracts
+
+### 6.1 Common API Conventions
+
+- Base path: /api
+- Request and response format: JSON
+- Authentication: JWT Bearer token
+- Timestamp format: ISO 8601 UTC
+- Default page number: 0
+- Default page size: 20
+- Maximum page size: 100
+- Default ordering: created_at DESC, id DESC
+
+All endpoints require a valid JWT except
+GET /actuator/health.
+
+Required headers for JSON requests:
+
+```http
+Authorization: Bearer <JWT_TOKEN>
+Content-Type: application/json
+```
+
+### 6.2 Register Device
+
+POST /api/devices
+
+Access: Authenticated user
+
+Request:
+
+```json
+{
+  "token": "example-fcm-registration-token",
+  "platform": "WEB"
+}
+```
+
+Response: 201 Created
+
+```json
+{
+  "id": 101,
+  "userId": 42,
+  "platform": "WEB",
+  "createdAt": "2026-12-24T10:00:00Z",
+  "lastSeenAt": "2026-12-24T10:00:00Z"
+}
+```
+
+Validation:
+
+- User identity is obtained from the JWT.
+- Token must not be blank.
+- Platform must be WEB, ANDROID or IOS.
+- Re-registering an owned token updates lastSeenAt.
+- A token belonging to another user returns 409.
+
+Errors: 400, 401, 404, 409.
+
+### 6.3 Remove Device
+
+DELETE /api/devices/{id}
+
+Access: Device owner
+
+Response: 204 No Content
+
+The authenticated user can remove only their own device.
+
+Errors:
+
+- 401: Invalid or missing JWT.
+- 404: Device does not exist or is not owned by the caller.
+
+### 6.4 Create Template
+
+POST /api/push-templates
+
+Access: OPS
+
+Request:
+
+```json
+{
+  "name": "order-shipped",
+  "title": "Order {{orderId}} shipped",
+  "body": "Your order will arrive by {{eta}}",
+  "linkUrl": "https://example.com/orders/{{orderId}}"
+}
+```
+
+Response: 201 Created
+
+```json
+{
+  "id": 1,
+  "name": "order-shipped",
+  "title": "Order {{orderId}} shipped",
+  "body": "Your order will arrive by {{eta}}",
+  "linkUrl": "https://example.com/orders/{{orderId}}",
+  "createdAt": "2026-12-24T10:00:00Z",
+  "updatedAt": "2026-12-24T10:00:00Z"
+}
+```
+
+Validation:
+
+- Template name must be unique and non-blank.
+- Title and body are mandatory.
+- Link URL is optional.
+- Placeholders must follow the {{variableName}} format.
+- Rendered links must use HTTPS.
+
+Errors: 400, 401, 403, 409.
+
+### 6.5 List Templates
+
+GET /api/push-templates?page=0&size=20
+
+Access: OPS
+
+Response: 200 OK
+
+```json
+{
+  "content": [
+    {
+      "id": 1,
+      "name": "order-shipped",
+      "title": "Order {{orderId}} shipped",
+      "body": "Your order will arrive by {{eta}}",
+      "linkUrl": "https://example.com/orders/{{orderId}}",
+      "createdAt": "2026-12-24T10:00:00Z",
+      "updatedAt": "2026-12-24T10:00:00Z"
+    }
+  ],
+  "page": 0,
+  "size": 20,
+  "totalElements": 1,
+  "totalPages": 1
+}
+```
+
+Only active templates are returned.
+
+Errors: 400, 401, 403.
+
+### 6.6 Get Template
+
+GET /api/push-templates/{id}
+
+Access: OPS
+
+Response: 200 OK
+
+Returns the template object defined in Section 6.4.
+
+Errors: 400, 401, 403, 404.
+
+### 6.7 Update Template
+
+PUT /api/push-templates/{id}
+
+Access: OPS
+
+Request:
+
+```json
+{
+  "name": "order-shipped",
+  "title": "Your order {{orderId}} is on the way",
+  "body": "Expected delivery by {{eta}}",
+  "linkUrl": "https://example.com/orders/{{orderId}}"
+}
+```
+
+Response: 200 OK
+
+Returns the updated template object.
+
+Existing notification snapshots remain unchanged.
+
+Errors: 400, 401, 403, 404, 409.
+
+### 6.8 Delete Template
+
+DELETE /api/push-templates/{id}
+
+Access: OPS
+
+Response: 204 No Content
+
+The template is soft-deleted and cannot be used
+for new notifications.
+
+Historical notifications retain their original
+rendered content.
+
+Errors: 400, 401, 403, 404.
+
+### 6.9 Trigger Notification
+
+POST /api/notifications
+
+Access: SERVICE
+
+Request:
+
+```json
+{
+  "userId": 42,
+  "template": "order-shipped",
+  "variables": {
+    "orderId": "ORD-1042",
+    "eta": "Friday"
+  }
+}
+```
+
+Response: 202 Accepted
+
+```json
+{
+  "id": 5531,
+  "status": "QUEUED"
+}
+```
+
+Processing rules:
+
+- Validate that the recipient exists.
+- Validate that the template exists and is active.
+- Validate all required placeholders.
+- Render the title, body and optional link.
+- Validate rendered content length.
+- Persist the notification and delivery jobs atomically.
+- Return without waiting for Firebase delivery.
+
+If the user has no registered devices, persist the
+notification as FAILED and return 202 with its ID
+and FAILED status.
+
+Errors:
+
+- 400: Invalid input or missing variables.
+- 401: Missing or invalid JWT.
+- 403: Insufficient permissions.
+- 404: User or template not found.
+
+### 6.10 Notification History
+
+GET /api/notifications
+
+Access: OPS, SUPPORT
+
+Supported query parameters:
+
+| Parameter | Type | Required |
+|-----------|------|----------|
+| userId | Long | No |
+| status | String | No |
+| from | Date | No |
+| to | Date | No |
+| page | Integer | No |
+| size | Integer | No |
+
+Example:
+
+GET /api/notifications?userId=42&status=SENT&from=2026-12-01&to=2026-12-24&page=0&size=20
+
+Response: 200 OK
+
+```json
+{
+  "content": [
+    {
+      "id": 5531,
+      "userId": 42,
+      "templateId": 1,
+      "renderedTitle": "Order ORD-1042 shipped",
+      "renderedBody": "Your order will arrive by Friday",
+      "renderedLink": "https://example.com/orders/ORD-1042",
+      "status": "SENT",
+      "attempts": 1,
+      "lastError": null,
+      "createdAt": "2026-12-24T10:00:00Z",
+      "sentAt": "2026-12-24T10:00:02Z"
+    }
+  ],
+  "page": 0,
+  "size": 20,
+  "totalElements": 1,
+  "totalPages": 1
+}
+```
+
+Filtering rules:
+
+- Date format is YYYY-MM-DD.
+- Both date boundaries are inclusive in UTC.
+- The from date must not be after the to date.
+- Supported statuses are QUEUED, SENT and FAILED.
+- Results are sorted newest first.
+- Empty results return an empty content array.
+
+Errors: 400, 401, 403.
+
+### 6.11 Notification Details
+
+GET /api/notifications/{id}
+
+Access: OPS, SUPPORT
+
+Response: 200 OK
+
+```json
+{
+  "id": 5531,
+  "userId": 42,
+  "templateId": 1,
+  "renderedTitle": "Order ORD-1042 shipped",
+  "renderedBody": "Your order will arrive by Friday",
+  "renderedLink": "https://example.com/orders/ORD-1042",
+  "status": "SENT",
+  "attempts": 1,
+  "lastError": null,
+  "createdAt": "2026-12-24T10:00:00Z",
+  "sentAt": "2026-12-24T10:00:02Z",
+  "deliveries": [
+    {
+      "deviceId": 101,
+      "status": "SENT",
+      "attempts": 1,
+      "fcmMessageId": "projects/demo/messages/12345",
+      "lastError": null
+    }
+  ]
+}
+```
+
+Device tokens are never exposed in history responses.
+
+Errors: 400, 401, 403, 404.
+
+### 6.12 Send Test Notification
+
+POST /api/notifications/test
+
+Access: OPS
+
+Example 1: Registered user with template
+
+```json
+{
+  "userId": 42,
+  "template": "order-shipped",
+  "variables": {
+    "orderId": "ORD-1042",
+    "eta": "Friday"
+  }
+}
+```
+
+Example 2: Raw token with custom message
+
+```json
+{
+  "token": "example-fcm-registration-token",
+  "title": "Test Notification",
+  "body": "Your notification system is working.",
+  "linkUrl": "https://example.com"
+}
+```
+
+Response: 202 Accepted
+
+```json
+{
+  "id": 5532,
+  "status": "QUEUED"
+}
+```
+
+Validation:
+
+- Exactly one target is required: userId or token.
+- Exactly one message source is required:
+  template or custom title and body.
+- Both target types support both message sources.
+- Template variables must satisfy all placeholders.
+- Rendered content length restrictions apply.
+- Test notifications follow the same delivery workflow.
+
+Errors: 400, 401, 403, 404.
+
+### 6.13 Dashboard Statistics
+
+GET /api/dashboard
+
+Access: OPS, SUPPORT
+
+Response: 200 OK
+
+```json
+{
+  "sentToday": 125,
+  "failedToday": 8,
+  "sentLastSevenDays": 950,
+  "failedLastSevenDays": 42
+}
+```
+
+Statistics are calculated using notification creation
+timestamps in UTC.
+
+The seven-day period includes today and the preceding
+six calendar days.
+
+Latest notifications are retrieved through the
+notification history endpoint.
+
+Errors: 401, 403.
+
+### 6.14 Health Check
+
+GET /actuator/health
+
+Access: Public
+
+Response: 200 OK
+
+```json
+{
+  "status": "UP"
+}
+```
+
+An unhealthy application returns 503 Service Unavailable
+when its aggregate health status is DOWN.
+
+Internal health details are hidden from public callers.
+
+### 6.15 Standard Error Response
+
+All application errors follow a consistent JSON format.
+
+Example: Missing template variables
+
+Response: 400 Bad Request
+
+```json
+{
+  "timestamp": "2026-12-24T10:00:00Z",
+  "status": 400,
+  "error": "Bad Request",
+  "message": "Missing required template variables",
+  "path": "/api/notifications",
+  "fieldErrors": {
+    "variables.orderId": "Required",
+    "variables.eta": "Required"
+  }
+}
+```
+
+Example: Template not found
+
+Response: 404 Not Found
+
+```json
+{
+  "timestamp": "2026-12-24T10:00:00Z",
+  "status": 404,
+  "error": "Not Found",
+  "message": "Template not found",
+  "path": "/api/push-templates/999",
+  "fieldErrors": {}
+}
+```
+
+A global exception handler handles application exceptions.
+
+Spring Security authentication and access-denied handlers
+return the same error structure for security failures.
+
+Stack traces, credentials, registration tokens and internal
+database errors are never returned to clients.
+
+### 6.16 HTTP Status Codes
+
+| Code | Meaning |
+|------|---------|
+| 200 | Successful retrieval or update |
+| 201 | Resource created |
+| 202 | Notification request accepted |
+| 204 | Successful deletion without response body |
+| 400 | Invalid request or validation failure |
+| 401 | Missing or invalid authentication |
+| 403 | Insufficient authorization |
+| 404 | Requested resource does not exist |
+| 409 | Duplicate or conflicting resource |
+| 500 | Unexpected internal server error |
+| 503 | Service unavailable |
