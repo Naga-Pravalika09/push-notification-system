@@ -205,3 +205,181 @@ Two implementations are provided by configuration:
 
 The service layer depends on the interface, allowing
 the integration implementation to change independently.
+
+## 5. Database Design
+
+### 5.1 Database Selection
+
+MySQL 8.4 with the InnoDB storage engine is used for
+relational storage, transaction management, row-level
+locking and persistent asynchronous job processing.
+
+All timestamps are stored and processed in UTC.
+
+### 5.2 Entity Relationship Diagram
+
+```mermaid
+erDiagram
+    APP_USER ||--o{ DEVICE : registers
+    APP_USER o|--o{ NOTIFICATION : receives
+    PUSH_TEMPLATE o|--o{ NOTIFICATION : generates
+    NOTIFICATION ||--o{ NOTIFICATION_DELIVERY : contains
+    DEVICE o|--o{ NOTIFICATION_DELIVERY : targets
+
+    APP_USER {
+        bigint id PK
+        varchar name
+        varchar email UK
+        varchar role
+        timestamp created_at
+    }
+
+    DEVICE {
+        bigint id PK
+        bigint user_id FK
+        varchar token UK
+        varchar platform
+        timestamp created_at
+        timestamp last_seen_at
+    }
+
+    PUSH_TEMPLATE {
+        bigint id PK
+        varchar name UK
+        varchar title
+        text body
+        varchar link_url
+        timestamp created_at
+        timestamp updated_at
+        boolean is_deleted
+    }
+
+    NOTIFICATION {
+        bigint id PK
+        bigint user_id FK
+        bigint template_id FK
+        json variables
+        varchar rendered_title
+        varchar rendered_body
+        varchar rendered_link
+        varchar status
+        int attempts
+        text last_error
+        timestamp created_at
+        timestamp sent_at
+    }
+
+    NOTIFICATION_DELIVERY {
+        bigint id PK
+        bigint notification_id FK
+        bigint device_id FK
+        varchar raw_token
+        varchar status
+        int attempts
+        timestamp next_retry_at
+        varchar fcm_message_id
+        text last_error
+        timestamp created_at
+        timestamp updated_at
+        timestamp sent_at
+    }
+```
+
+### 5.3 Schema Design Decisions
+
+#### app_user
+
+Maintains application users and supports validation
+of notification recipients.
+
+Each user can register multiple devices and receive
+multiple notifications.
+
+#### device
+
+Stores FCM registration tokens and their associated
+platforms.
+
+A unique, case-sensitive token constraint prevents
+duplicate device registrations.
+
+Repeated registration of the same token by its owner
+updates the last_seen_at timestamp.
+
+Invalid registrations are removed when Firebase
+returns an UNREGISTERED response.
+
+#### push_template
+
+Stores reusable notification templates with placeholders.
+
+Template names are unique.
+
+Soft deletion prevents deleted templates from being
+used for new requests while preserving historical
+references.
+
+#### notification
+
+Represents a single notification request.
+
+Rendered content is stored to preserve historical
+accuracy when templates are modified.
+
+The variables column uses JSON to support different
+placeholder combinations.
+
+The user_id is nullable for raw-token tests.
+
+The template_id is nullable for custom test messages.
+
+#### notification_delivery
+
+Represents an individual delivery job for a target device.
+
+This table also serves as the persistent job queue.
+
+A unique constraint on notification_id and device_id
+prevents duplicate jobs for the same registered device
+within a notification.
+
+Device deletion uses ON DELETE SET NULL to preserve
+delivery history. Pending jobs whose registered device
+has been removed fail without being sent.
+
+Raw test tokens are retained only while required for
+processing and cleared after completion.
+
+### 5.4 Notification Status Lifecycle
+
+| Status | Description |
+|--------|-------------|
+| QUEUED | Waiting for processing or retry |
+| SENT | All targeted devices accepted by FCM |
+| FAILED | Terminal failure for one or more targets, or no registered devices |
+
+A notification remains QUEUED while any delivery job
+is pending.
+
+Individual delivery records preserve successful and
+failed outcomes for multi-device notifications.
+
+### 5.5 Database Indexes
+
+| Table | Index columns | Purpose |
+|-------|---------------|---------|
+| device | user_id | Retrieve registered devices |
+| device | token UNIQUE | Prevent duplicate registrations |
+| push_template | name UNIQUE | Fast template lookup |
+| push_template | is_deleted, created_at, id | List active templates |
+| notification | created_at, id | Newest-first history |
+| notification | user_id, created_at, id | User history filtering |
+| notification | status, created_at, id | Status and date filtering |
+| notification_delivery | status, next_retry_at, id | Retrieve eligible jobs |
+| notification_delivery | notification_id, device_id UNIQUE | Prevent duplicate device jobs and retrieve results |
+
+Indexes support filtering and pagination over more
+than 100,000 notification records.
+
+Query performance will be verified using EXPLAIN ANALYZE
+against seeded data.
