@@ -99,3 +99,109 @@ per user and searchable notification history.
 - Execute end-to-end tests successfully three consecutive
   times without fixed sleeps.
 - Automate build and testing using GitHub Actions.
+
+## 4. High-Level Architecture
+
+### 4.1 Architectural Style
+
+The application follows a modular monolithic architecture
+with layered separation and asynchronous background
+processing.
+
+The REST API and background worker run inside the same
+Spring Boot application. MySQL provides persistent storage
+for application data and notification delivery jobs.
+
+### 4.2 Component Diagram
+
+```mermaid
+flowchart TD
+
+    UI[React Frontend]
+    EXT[External Services]
+
+    subgraph APP[Spring Boot Application]
+        AUTH[JWT Authentication and Authorization]
+        CTRL[REST Controllers]
+        SVC[Service Layer]
+        REPO[Repository Layer]
+        WORKER[Background Worker]
+        CLIENT[FcmClient Interface]
+        MOCK[Mock FCM Client]
+        REAL[Firebase Admin SDK Adapter]
+    end
+
+    subgraph DB[MySQL Database]
+        DATA[(Users, Devices, Templates and Notifications)]
+        QUEUE[(Delivery Job Queue)]
+    end
+
+    FCM[Firebase Cloud Messaging]
+    DEVICE[Browser and Mobile Devices]
+
+    UI -->|HTTPS with JWT| AUTH
+    EXT -->|HTTPS with JWT| AUTH
+
+    AUTH --> CTRL
+    CTRL --> SVC
+    SVC --> REPO
+
+    REPO -->|Read and write| DATA
+    REPO -->|Enqueue delivery jobs| QUEUE
+
+    WORKER -->|Claim pending jobs| QUEUE
+    WORKER -->|Send notification| CLIENT
+
+    CLIENT -->|Development and testing| MOCK
+    CLIENT -->|Real delivery| REAL
+
+    REAL --> FCM
+    FCM --> DEVICE
+
+    CLIENT -->|Delivery result| WORKER
+    WORKER -->|Update job status| QUEUE
+    WORKER -->|Update notification status| DATA
+```
+
+### 4.3 Architectural Decisions
+
+#### Modular Monolith
+
+A modular monolith simplifies development, deployment,
+debugging and transaction management.
+
+The application maintains separate responsibilities for
+device management, template management, notification
+processing and Firebase integration.
+
+This structure allows individual components to be
+extracted into independent services if future traffic
+requires separate scaling.
+
+#### Database-Backed Queue
+
+MySQL is used as a persistent job queue.
+
+Notification records and delivery jobs are created
+within the same database transaction.
+
+This ensures that a notification cannot be committed
+without its intended delivery jobs, except when no
+registered devices exist and the notification is
+immediately marked as FAILED.
+
+The background worker periodically claims pending jobs
+and processes them independently of the HTTP request.
+
+#### Firebase Integration
+
+Firebase communication is abstracted behind an
+FcmClient interface.
+
+Two implementations are provided by configuration:
+
+- MockFcmClient for local development and automated tests.
+- FirebaseFcmClient for real notification delivery.
+
+The service layer depends on the interface, allowing
+the integration implementation to change independently.
