@@ -20,6 +20,10 @@ public class AppUser {
     @Column(nullable = false, unique = true, length = 255)
     private String email;
 
+    // Associate this user with a verified Firebase identity.
+    @Column(name = "firebase_uid", unique = true, length = 128)
+    private String firebaseUid;
+
     @Enumerated(EnumType.STRING)
     @Column(nullable = false, length = 20,
             columnDefinition = "VARCHAR(20)")
@@ -59,4 +63,6 @@ public class AppUser {
     public Instant getCreatedAt() {
         return createdAt;
     }
+
+    public String getFirebaseUid() { return firebaseUid; }
 }

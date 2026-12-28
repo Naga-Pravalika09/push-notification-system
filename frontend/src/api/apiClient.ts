@@ -1,19 +1,26 @@
 import axios from 'axios'
+import { auth } from '../config/firebase'
 
 export const apiClient = axios.create({
     baseURL: '/api',
-    timeout: 10_000,
+    timeout: 15_000,
     headers: {
         Accept: 'application/json',
     },
 })
 
-// Attach or remove the current authentication token.
-export function setAuthToken(token: string | null) {
-    if (token) {
-        apiClient.defaults.headers.common.Authorization =
-            `Bearer ${token}`
-    } else {
-        delete apiClient.defaults.headers.common.Authorization
+// Attach a valid Firebase ID token to every API request.
+apiClient.interceptors.request.use(async (config) => {
+    const user = auth.currentUser
+
+    if (user) {
+        const token = await user.getIdToken()
+
+        config.headers.set(
+            'Authorization',
+            `Bearer ${token}`,
+        )
     }
-}
+
+    return config
+})

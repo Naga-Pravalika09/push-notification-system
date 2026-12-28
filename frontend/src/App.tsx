@@ -1,35 +1,20 @@
+import { Center, Loader } from '@mantine/core'
 import { Navigate, Route, Routes } from 'react-router'
 
 import { AuthProvider } from './context/AuthProvider'
 import { useAuth } from './hooks/useAuth'
+
 import {
     useForegroundNotifications,
 } from './hooks/useForegroundNotifications'
 
 import AppLayout from './layouts/AppLayout'
+import LoginPage from './pages/LoginPage'
 import DashboardPage from './pages/DashboardPage'
 import DeviceRegistrationPage from './pages/DeviceRegistrationPage'
 
-function ApplicationRoutes() {
-    const { isAuthenticated } = useAuth()
-
+function AuthenticatedRoutes() {
     useForegroundNotifications()
-
-    if (!isAuthenticated) {
-        return (
-            <Routes>
-                <Route
-                    path="/devices"
-                    element={<DeviceRegistrationPage />}
-                />
-
-                <Route
-                    path="*"
-                    element={<Navigate to="/devices" replace />}
-                />
-            </Routes>
-        )
-    }
 
     return (
         <Routes>
@@ -51,6 +36,34 @@ function ApplicationRoutes() {
             </Route>
         </Routes>
     )
+}
+
+function ApplicationRoutes() {
+    const { isAuthenticated, loading } = useAuth()
+
+    // Wait until Firebase restores the existing session.
+    if (loading) {
+        return (
+            <Center h="100vh">
+                <Loader color="teal" />
+            </Center>
+        )
+    }
+
+    if (!isAuthenticated) {
+        return (
+            <Routes>
+                <Route path="/login" element={<LoginPage />} />
+
+                <Route
+                    path="*"
+                    element={<Navigate to="/login" replace />}
+                />
+            </Routes>
+        )
+    }
+
+    return <AuthenticatedRoutes />
 }
 
 export default function App() {
