@@ -1,5 +1,6 @@
 import {
     AppShell,
+    Avatar,
     Badge,
     Burger,
     Button,
@@ -15,12 +16,7 @@ import { useDisclosure } from '@mantine/hooks'
 
 import {
     BellRing,
-    LayoutDashboard,
-    MonitorSmartphone,
     LogOut,
-    FileText,
-    Send,
-    History,
 } from 'lucide-react'
 
 import {
@@ -32,42 +28,40 @@ import {
 
 import { useAuth } from '../hooks/useAuth'
 
+import {
+    getAllowedNavigation,
+} from '../config/navigation'
+
+import type {
+    CurrentUserResponse,
+} from '../types/user'
+
 import styles from './AppLayout.module.css'
 
-const navigation = [
-    {
-        label: 'Dashboard',
-        path: '/dashboard',
-        icon: LayoutDashboard,
-    },
-    {
-        label: 'Templates',
-        path: '/templates',
-        icon: FileText,
-    },
-    {
-        label: 'Send notification',
-        path: '/send',
-        icon: Send,
-    },
-    {
-        label: 'History',
-        path: '/history',
-        icon: History,
-    },
-    {
-        label: 'Devices',
-        path: '/devices',
-        icon: MonitorSmartphone,
-    },
-]
+interface AppLayoutProps {
+    profile: CurrentUserResponse
+}
 
-export default function AppLayout() {
+export default function AppLayout({
+                                      profile,
+                                  }: AppLayoutProps) {
     const [opened, { toggle, close }] = useDisclosure(false)
 
     const location = useLocation()
     const navigate = useNavigate()
+
     const { logout } = useAuth()
+
+    const navigation = getAllowedNavigation(profile.role)
+
+    // Generate initials for the profile avatar.
+    const initials = profile.name
+        .trim()
+        .split(/\s+/)
+        .slice(0, 2)
+        .map((part) => part.charAt(0))
+        .join('')
+        .toUpperCase()
 
     const handleLogout = async () => {
         await logout()
@@ -77,7 +71,7 @@ export default function AppLayout() {
 
     return (
         <AppShell
-            header={{ height: 64 }}
+            header={{ height: 68 }}
             navbar={{
                 width: 240,
                 breakpoint: 'sm',
@@ -110,13 +104,29 @@ export default function AppLayout() {
                         </Text>
                     </Group>
 
-                    <Badge
-                        variant="light"
-                        color="teal"
-                        visibleFrom="sm"
-                    >
-                        Operations console
-                    </Badge>
+                    <Group gap="sm" wrap="nowrap">
+                        <Stack gap={2} visibleFrom="sm">
+                            <Text size="sm" fw={600}>
+                                {profile.name}
+                            </Text>
+
+                            <Badge
+                                size="sm"
+                                color="teal"
+                                variant="light"
+                            >
+                                {profile.role}
+                            </Badge>
+                        </Stack>
+
+                        <Avatar
+                            radius="xl"
+                            color="teal"
+                            aria-label={profile.name}
+                        >
+                            {initials}
+                        </Avatar>
+                    </Group>
                 </Group>
             </AppShell.Header>
 
@@ -148,6 +158,20 @@ export default function AppLayout() {
                     </div>
 
                     <Divider />
+
+                    <Stack gap={4} px="sm">
+                        <Text size="sm" fw={600}>
+                            {profile.name}
+                        </Text>
+
+                        <Text size="xs" c="dimmed" truncate>
+                            {profile.email}
+                        </Text>
+
+                        <Text size="xs" c="dimmed">
+                            User ID: {profile.id}
+                        </Text>
+                    </Stack>
 
                     <Button
                         variant="subtle"
