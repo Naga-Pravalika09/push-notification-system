@@ -1,0 +1,31 @@
+package push_notification_system.dto.response;
+
+import org.springframework.data.domain.Page;
+
+import java.util.List;
+
+// Reusable pagination response for list endpoints
+public record PageResponse<T>(
+        List<T> content,
+        int page,
+        int size,
+        long totalElements,
+        int totalPages
+) {
+
+    public PageResponse {
+        content = List.copyOf(content);
+    }
+
+    // Convert a Spring Data page into our API contract
+    public static <T> PageResponse<T> from(Page<T> page) {
+
+        return new PageResponse<>(
+                page.getContent(),
+                page.getNumber(),
+                page.getSize(),
+                page.getTotalElements(),
+                page.getTotalPages()
+        );
+    }
+}
