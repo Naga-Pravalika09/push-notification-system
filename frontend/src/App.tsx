@@ -3,7 +3,7 @@ import { Navigate, Route, Routes } from 'react-router'
 
 import { AuthProvider } from './context/AuthProvider'
 import { useAuth } from './hooks/useAuth'
-
+import TemplatesPage from './pages/TemplatesPage'
 import {
     useForegroundNotifications,
 } from './hooks/useForegroundNotifications'
@@ -22,6 +22,10 @@ function AuthenticatedRoutes() {
                 <Route
                     path="/dashboard"
                     element={<DashboardPage />}
+                />
+                <Route
+                    path="/templates"
+                    element={<TemplatesPage />}
                 />
 
                 <Route
