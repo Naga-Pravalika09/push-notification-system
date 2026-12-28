@@ -1,6 +1,6 @@
 import { Center, Loader } from '@mantine/core'
 import { Navigate, Route, Routes } from 'react-router'
-
+import SendNotificationPage from './pages/SendNotificationPage'
 import { AuthProvider } from './context/AuthProvider'
 import { useAuth } from './hooks/useAuth'
 import TemplatesPage from './pages/TemplatesPage'
@@ -26,6 +26,11 @@ function AuthenticatedRoutes() {
                 <Route
                     path="/templates"
                     element={<TemplatesPage />}
+                />
+
+                <Route
+                    path="/send"
+                    element={<SendNotificationPage />}
                 />
 
                 <Route
