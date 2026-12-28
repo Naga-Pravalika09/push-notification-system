@@ -4,6 +4,7 @@ import SendNotificationPage from './pages/SendNotificationPage'
 import { AuthProvider } from './context/AuthProvider'
 import { useAuth } from './hooks/useAuth'
 import TemplatesPage from './pages/TemplatesPage'
+import NotificationHistoryPage from './pages/NotificationHistoryPage'
 import {
     useForegroundNotifications,
 } from './hooks/useForegroundNotifications'
@@ -31,6 +32,11 @@ function AuthenticatedRoutes() {
                 <Route
                     path="/send"
                     element={<SendNotificationPage />}
+                />
+
+                <Route
+                    path="/history"
+                    element={<NotificationHistoryPage />}
                 />
 
                 <Route

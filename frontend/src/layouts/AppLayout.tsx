@@ -20,6 +20,7 @@ import {
     LogOut,
     FileText,
     Send,
+    History,
 } from 'lucide-react'
 
 import {
@@ -48,6 +49,11 @@ const navigation = [
         label: 'Send notification',
         path: '/send',
         icon: Send,
+    },
+    {
+        label: 'History',
+        path: '/history',
+        icon: History,
     },
     {
         label: 'Devices',
