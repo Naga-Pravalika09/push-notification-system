@@ -51,10 +51,10 @@ export default function AppLayout() {
     const navigate = useNavigate()
     const { logout } = useAuth()
 
-    const handleLogout = () => {
-        logout()
+    const handleLogout = async () => {
+        await logout()
         close()
-        navigate('/devices', { replace: true })
+        navigate('/login', { replace: true })
     }
 
     return (

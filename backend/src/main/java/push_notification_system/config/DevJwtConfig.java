@@ -1,5 +1,8 @@
 package push_notification_system.config;
 
+import com.google.firebase.FirebaseApp;
+import com.google.firebase.auth.FirebaseAuth;
+import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
@@ -9,15 +12,17 @@ import org.springframework.security.oauth2.core.OAuth2Error;
 import org.springframework.security.oauth2.core.OAuth2TokenValidator;
 import org.springframework.security.oauth2.core.OAuth2TokenValidatorResult;
 import org.springframework.security.oauth2.jose.jws.MacAlgorithm;
+import org.springframework.security.oauth2.jwt.BadJwtException;
 import org.springframework.security.oauth2.jwt.Jwt;
 import org.springframework.security.oauth2.jwt.JwtDecoder;
 import org.springframework.security.oauth2.jwt.JwtValidators;
 import org.springframework.security.oauth2.jwt.NimbusJwtDecoder;
+import push_notification_system.repository.AppUserRepository;
+import push_notification_system.security.FirebaseJwtDecoder;
 
 import javax.crypto.spec.SecretKeySpec;
 import java.util.Base64;
 
-// Local JWT verification for development and tests
 @Configuration
 @Profile({"dev", "test"})
 public class DevJwtConfig {
@@ -26,11 +31,13 @@ public class DevJwtConfig {
     public JwtDecoder jwtDecoder(
             @Value("${app.jwt.secret}") String secret,
             @Value("${app.jwt.issuer}") String issuer,
-            @Value("${app.jwt.audience}") String audience) {
+            @Value("${app.jwt.audience}") String audience,
+            ObjectProvider<FirebaseApp> firebaseAppProvider,
+            AppUserRepository appUserRepository) {
 
+        // Configure the existing development JWT decoder.
         byte[] keyBytes = Base64.getDecoder().decode(secret);
 
-        // Require at least 256 bits for HS256
         if (keyBytes.length < 32) {
             throw new IllegalStateException(
                     "JWT secret must contain at least 32 random bytes"
@@ -42,16 +49,14 @@ public class DevJwtConfig {
                 "HmacSHA256"
         );
 
-        NimbusJwtDecoder decoder = NimbusJwtDecoder
+        NimbusJwtDecoder localDecoder = NimbusJwtDecoder
                 .withSecretKey(key)
                 .macAlgorithm(MacAlgorithm.HS256)
                 .build();
 
-        // Validate issuer and token timestamps
         OAuth2TokenValidator<Jwt> issuerValidator =
                 JwtValidators.createDefaultWithIssuer(issuer);
 
-        // Ensure the token belongs to this API
         OAuth2TokenValidator<Jwt> claimsValidator = jwt -> {
 
             if (jwt.getExpiresAt() == null
@@ -72,13 +77,34 @@ public class DevJwtConfig {
             return OAuth2TokenValidatorResult.success();
         };
 
-        decoder.setJwtValidator(
+        localDecoder.setJwtValidator(
                 new DelegatingOAuth2TokenValidator<>(
                         issuerValidator,
                         claimsValidator
                 )
         );
 
-        return decoder;
+        FirebaseApp firebaseApp =
+                firebaseAppProvider.getIfAvailable();
+
+        // Allow local JWT authentication without Firebase in mock mode.
+        if (firebaseApp == null) {
+            return localDecoder;
+        }
+
+        FirebaseJwtDecoder firebaseDecoder =
+                new FirebaseJwtDecoder(
+                        FirebaseAuth.getInstance(firebaseApp),
+                        appUserRepository
+                );
+
+        // Accept independently verified local or Firebase tokens.
+        return token -> {
+            try {
+                return localDecoder.decode(token);
+            } catch (BadJwtException ex) {
+                return firebaseDecoder.decode(token);
+            }
+        };
     }
 }

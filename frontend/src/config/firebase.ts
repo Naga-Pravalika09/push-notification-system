@@ -1,6 +1,6 @@
 import { initializeApp } from 'firebase/app'
+import { getAuth } from 'firebase/auth'
 
-// Read Firebase web configuration from Vite.
 export const firebaseConfig = {
     apiKey: import.meta.env.VITE_FIREBASE_API_KEY,
     authDomain: import.meta.env.VITE_FIREBASE_AUTH_DOMAIN,
@@ -11,7 +11,10 @@ export const firebaseConfig = {
     appId: import.meta.env.VITE_FIREBASE_APP_ID,
 }
 
+// Share one Firebase application across authentication and messaging.
 export const firebaseApp = initializeApp(firebaseConfig)
+
+export const auth = getAuth(firebaseApp)
 
 export const vapidKey =
     import.meta.env.VITE_FIREBASE_VAPID_KEY

@@ -1,154 +1,88 @@
-import {  useState } from 'react'
-import axios from 'axios'
-
 import {
     Alert,
-    Badge,
     Button,
     Card,
-    Container,
     Group,
-    PasswordInput,
     Stack,
     Text,
     Title,
 } from '@mantine/core'
 
 import {
+    AlertCircle,
     Bell,
     CheckCircle,
-    AlertCircle,
-    LogOut,
 } from 'lucide-react'
 
-import { useAuth } from '../hooks/useAuth'
 import { useRegisterDevice } from '../hooks/useRegisterDevice'
+import { getErrorMessage } from '../utils/getErrorMessage'
+import axios from 'axios'
 
 export default function DeviceRegistrationPage() {
-    const [token, setToken] = useState('')
-    const { login, logout, isAuthenticated } = useAuth()
     const registration = useRegisterDevice()
-
-
-
-    const handleLogin = () => {
-        if (!token.trim()) {
-            return
-        }
-
-        login(token)
-        setToken('')
-    }
-
-    const handleLogout = () => {
-        registration.reset()
-        logout()
-    }
 
     const error = registration.error
 
     const errorMessage = axios.isAxiosError(error)
-        ? error.response?.data?.message ?? 'Device registration failed.'
+        ? getErrorMessage(error)
         : error?.message
 
     return (
-        <Container size="sm" py={60}>
-            <Stack gap="lg">
-                <Group justify="space-between">
-                    <Title order={2}>Push Notification System</Title>
+        <Stack gap="xl">
+            <div>
+                <Title order={1}>Devices</Title>
 
-                    <Badge color="teal" variant="light">
-                        Development
-                    </Badge>
-                </Group>
+                <Text c="dimmed" size="sm" mt="xs">
+                    Manage browser push notification registration.
+                </Text>
+            </div>
 
-                <Card withBorder shadow="xs" padding="xl">
-                    <Stack gap="lg">
-                        <Group>
-                            <Bell size={28} />
-                            <Title order={3}>Browser registration</Title>
-                        </Group>
+            <Card withBorder padding="xl" radius="md" maw={600}>
+                <Stack gap="lg">
+                    <Group>
+                        <Bell size={24} />
 
-                        <Text c="dimmed" size="sm">
-                            Enable push notifications to receive updates
-                            directly on this browser.
-                        </Text>
+                        <Title order={3}>
+                            Browser notifications
+                        </Title>
+                    </Group>
 
-                        {!isAuthenticated ? (
-                            <>
-                                <PasswordInput
-                                    label="Development access token"
-                                    description="Enter your generated JWT"
-                                    placeholder="Paste your JWT"
-                                    value={token}
-                                    onChange={(event) =>
-                                        setToken(event.currentTarget.value)
-                                    }
-                                    required
-                                />
+                    <Text c="dimmed" size="sm">
+                        Register this browser to receive push notifications.
+                    </Text>
 
-                                <Button
-                                    onClick={handleLogin}
-                                    disabled={!token.trim()}
-                                >
-                                    Continue
-                                </Button>
-                            </>
-                        ) : (
-                            <>
-                                <Button
-                                    leftSection={<Bell size={18} />}
-                                    loading={registration.isPending}
-                                    disabled={registration.isSuccess}
-                                    onClick={() => registration.mutate()}
-                                >
-                                    Enable push notifications
-                                </Button>
+                    <Button
+                        leftSection={<Bell size={18} />}
+                        loading={registration.isPending}
+                        disabled={registration.isSuccess}
+                        onClick={() => registration.mutate()}
+                    >
+                        Enable push notifications
+                    </Button>
 
-                                {registration.isSuccess && (
-                                    <Alert
-                                        color="teal"
-                                        icon={<CheckCircle size={18} />}
-                                        title="Browser registered successfully"
-                                    >
-                                        <Text size="sm">
-                                            Device ID: {registration.data.id}
-                                        </Text>
+                    {registration.isSuccess && (
+                        <Alert
+                            color="teal"
+                            icon={<CheckCircle size={18} />}
+                            title="Browser registered successfully"
+                        >
+                            Device ID: {registration.data.id}
+                            <br />
+                            Platform: {registration.data.platform}
+                        </Alert>
+                    )}
 
-                                        <Text size="sm">
-                                            User ID: {registration.data.userId}
-                                        </Text>
-
-                                        <Text size="sm">
-                                            Platform: {registration.data.platform}
-                                        </Text>
-                                    </Alert>
-                                )}
-
-                                {registration.isError && (
-                                    <Alert
-                                        color="red"
-                                        icon={<AlertCircle size={18} />}
-                                        title="Registration failed"
-                                    >
-                                        {errorMessage}
-                                    </Alert>
-                                )}
-
-                                <Button
-                                    variant="subtle"
-                                    color="gray"
-                                    leftSection={<LogOut size={16} />}
-                                    onClick={handleLogout}
-                                    disabled={registration.isPending}
-                                >
-                                    Clear development session
-                                </Button>
-                            </>
-                        )}
-                    </Stack>
-                </Card>
-            </Stack>
-        </Container>
+                    {registration.isError && (
+                        <Alert
+                            color="red"
+                            icon={<AlertCircle size={18} />}
+                            title="Registration failed"
+                        >
+                            {errorMessage}
+                        </Alert>
+                    )}
+                </Stack>
+            </Card>
+        </Stack>
     )
 }

@@ -1,0 +1,37 @@
+.page {
+    min-height: 100vh;
+    display: grid;
+    place-items: center;
+    padding: 1.5rem;
+    background: linear-gradient(
+            135deg,
+            var(--mantine-color-teal-0),
+            var(--mantine-color-gray-0)
+    );
+}
+
+.container {
+    width: 100%;
+    max-width: 27rem;
+}
+
+.card {
+    padding: 2rem;
+    box-shadow: 0 0.5rem 2rem rgb(0 0 0 / 5%);
+}
+
+.brand {
+    color: var(--mantine-color-teal-8);
+    font-weight: 700;
+    letter-spacing: -0.025rem;
+}
+
+@media (max-width: 30em) {
+    .page {
+        padding: 1rem;
+    }
+
+    .card {
+        padding: 1.25rem;
+    }
+}
