@@ -18,6 +18,7 @@ import {
     LayoutDashboard,
     MonitorSmartphone,
     LogOut,
+    FileText
 } from 'lucide-react'
 
 import {
@@ -36,6 +37,11 @@ const navigation = [
         label: 'Dashboard',
         path: '/dashboard',
         icon: LayoutDashboard,
+    },
+    {
+        label: 'Templates',
+        path: '/templates',
+        icon: FileText,
     },
     {
         label: 'Devices',
