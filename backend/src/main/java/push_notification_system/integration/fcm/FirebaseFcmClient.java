@@ -67,6 +67,11 @@ public class FirebaseFcmClient implements FcmClient {
             return firebaseMessaging.send(message.build());
 
         } catch (FirebaseMessagingException ex) {
+            // Identify the Firebase delivery failure.
+            System.err.println("FCM ERROR: " + ex.getMessage());
+            System.err.println("FCM CODE: " + ex.getErrorCode());
+            System.err.println("FCM MESSAGING CODE: " + ex.getMessagingErrorCode());
+            System.err.println("FCM CAUSE: " + ex.getCause());
 
             MessagingErrorCode code =
                     ex.getMessagingErrorCode();

@@ -3,6 +3,7 @@ package push_notification_system.config;
 import com.google.auth.oauth2.GoogleCredentials;
 import com.google.firebase.FirebaseApp;
 import com.google.firebase.FirebaseOptions;
+import com.google.api.client.http.javanet.NetHttpTransport;
 import com.google.firebase.messaging.FirebaseMessaging;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
@@ -35,9 +36,11 @@ public class FirebaseConfig {
                 GoogleCredentials.getApplicationDefault();
 
         FirebaseOptions options = FirebaseOptions.builder()
-                .setCredentials(credentials)
-                .setConnectTimeout(connectTimeout)
-                .setReadTimeout(readTimeout)
+                .setCredentials(GoogleCredentials.getApplicationDefault())
+                // Use the Java HTTP transport for Firebase requests.
+                .setHttpTransport(new NetHttpTransport())
+                .setConnectTimeout(3000)
+                .setReadTimeout(5000)
                 .build();
 
         return FirebaseApp.initializeApp(options);
