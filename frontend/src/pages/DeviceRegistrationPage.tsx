@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import {  useState } from 'react'
 import axios from 'axios'
 
 import {
@@ -23,37 +23,13 @@ import {
 
 import { useAuth } from '../hooks/useAuth'
 import { useRegisterDevice } from '../hooks/useRegisterDevice'
-import {
-    listenForMessages,
-} from '../services/pushNotificationService'
 
 export default function DeviceRegistrationPage() {
     const [token, setToken] = useState('')
     const { login, logout, isAuthenticated } = useAuth()
     const registration = useRegisterDevice()
 
-    // Subscribe to foreground messages and clean up on unmount.
-    useEffect(() => {
-        let unsubscribe: (() => void) | undefined
-        let active = true
 
-        listenForMessages()
-            .then((stopListening) => {
-                if (active) {
-                    unsubscribe = stopListening
-                } else {
-                    stopListening()
-                }
-            })
-            .catch((error) => {
-                console.error('Messaging initialization failed', error)
-            })
-
-        return () => {
-            active = false
-            unsubscribe?.()
-        }
-    }, [])
 
     const handleLogin = () => {
         if (!token.trim()) {

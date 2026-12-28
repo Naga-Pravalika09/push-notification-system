@@ -1,0 +1,40 @@
+.header {
+    border-bottom: 1px solid var(--mantine-color-gray-3);
+}
+
+.brand {
+    color: var(--mantine-color-teal-8);
+    font-weight: 700;
+    letter-spacing: -0.025rem;
+}
+
+.sidebar {
+    padding: var(--mantine-spacing-md);
+}
+
+.navigation {
+    flex: 1;
+}
+
+.navItem {
+    border-radius: var(--mantine-radius-sm);
+    margin-bottom: 0.375rem;
+    font-weight: 500;
+}
+
+.main {
+    background-color: var(--mantine-color-gray-0);
+    min-height: 100vh;
+}
+
+.content {
+    max-width: 100rem;
+    margin-inline: auto;
+    padding: var(--mantine-spacing-lg);
+}
+
+@media (max-width: 48em) {
+    .content {
+        padding: var(--mantine-spacing-sm);
+    }
+}
