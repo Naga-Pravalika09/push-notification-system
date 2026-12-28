@@ -13,6 +13,7 @@ import org.springframework.web.bind.annotation.RestControllerAdvice;
 import org.springframework.web.method.annotation.MethodArgumentTypeMismatchException;
 import org.springframework.web.servlet.resource.NoResourceFoundException;
 import org.springframework.web.HttpRequestMethodNotSupportedException;
+import org.springframework.security.access.AccessDeniedException;
 import push_notification_system.dto.response.ApiErrorResponse;
 
 import java.time.Instant;
@@ -157,6 +158,20 @@ public class GlobalExceptionHandler {
         return buildError(
                 HttpStatus.METHOD_NOT_ALLOWED,
                 "HTTP method not supported",
+                request,
+                Map.of()
+        );
+    }
+
+    // Handle permission failures raised inside controllers and services
+    @ExceptionHandler(AccessDeniedException.class)
+    public ResponseEntity<ApiErrorResponse> handleAccessDenied(
+            AccessDeniedException ex,
+            HttpServletRequest request) {
+
+        return buildError(
+                HttpStatus.FORBIDDEN,
+                "Access denied",
                 request,
                 Map.of()
         );
