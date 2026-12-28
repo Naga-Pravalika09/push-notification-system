@@ -1,5 +1,6 @@
 import {
-    Card,
+    Button,
+    Card, Group,
     Skeleton,
     Stack,
     Table,
@@ -7,6 +8,8 @@ import {
     Title,
 } from '@mantine/core'
 
+import { Link } from 'react-router'
+import { ArrowRight } from 'lucide-react'
 import { useNotifications } from '../../hooks/useNotifications'
 import { formatDate } from '../../utils/formatDate'
 import { getErrorMessage } from '../../utils/getErrorMessage'
@@ -22,13 +25,24 @@ export default function RecentNotifications() {
     return (
         <Card withBorder padding="lg" radius="md">
             <Stack gap="lg">
-                <div>
-                    <Title order={3}>Recent notifications</Title>
+                <Group justify="space-between">
+                    <div>
+                        <Title order={3}>Recent notifications</Title>
 
-                    <Text size="sm" c="dimmed" mt={4}>
-                        Latest notification requests and delivery status.
-                    </Text>
-                </div>
+                        <Text size="sm" c="dimmed" mt={4}>
+                            Latest notification requests and delivery status.
+                        </Text>
+                    </div>
+
+                    <Button
+                        component={Link}
+                        to="/history"
+                        variant="subtle"
+                        rightSection={<ArrowRight size={16} />}
+                    >
+                        View all
+                    </Button>
+                </Group>
 
                 {isPending && (
                     <Stack gap="sm">
