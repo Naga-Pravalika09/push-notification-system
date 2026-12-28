@@ -53,6 +53,11 @@ public class SecurityConfig {
                                 HttpMethod.GET,
                                 "/actuator/health"
                         ).permitAll()
+                        // Allow authenticated application users to view their profile.
+                        .requestMatchers(
+                                HttpMethod.GET,
+                                "/api/me"
+                        ).hasAnyRole("USER", "OPS", "SUPPORT")
 
                         // Users manage their own registered devices
                         .requestMatchers(
