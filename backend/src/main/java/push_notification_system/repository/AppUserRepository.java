@@ -11,4 +11,7 @@ public interface AppUserRepository
     Optional<AppUser> findByEmail(String email);
 
     boolean existsByEmail(String email);
+
+    // Resolve a verified Firebase identity to a local user.
+    Optional<AppUser> findByFirebaseUid(String firebaseUid);
 }
