@@ -45,7 +45,7 @@ class BackendApplicationTests {
 		);
 
 		assertNotNull(migrations);
-		assertTrue(migrations >= 6);
+		assertTrue(migrations >= 7);
 	}
 
 	@Test
