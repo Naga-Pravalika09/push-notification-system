@@ -1,0 +1,43 @@
+
+name: PIT Mutation Testing
+
+on:
+  pull_request:
+    branches:
+      - main
+  push:
+    branches:
+      - main
+
+permissions:
+  contents: read
+
+jobs:
+  mutation-testing:
+    name: Service Layer Mutation Testing
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Java
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '25'
+          cache: maven
+
+      - name: Run PIT mutation testing
+        working-directory: backend
+        run: |
+          ./mvnw --batch-mode --no-transfer-progress \
+            test-compile org.pitest:pitest-maven:mutationCoverage
+
+      - name: Upload PIT report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: pit-mutation-report
+          path: backend/target/pit-reports/
+          if-no-files-found: warn
