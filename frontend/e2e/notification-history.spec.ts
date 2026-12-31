@@ -26,6 +26,35 @@ test.describe('Notification history', () => {
     });
 
     test('should filter notifications by user ID', async ({ page }) => {
+
+        // 1. Create notification test data.
+        await page.goto('/send');
+
+        await page.getByText('Custom', { exact: true }).click();
+
+        await page.getByRole('textbox', { name: 'User ID' })
+            .fill('45');
+
+        await page.getByRole('textbox', { name: 'Notification title' })
+            .fill('History Filter E2E Test');
+
+        await page.getByRole('textbox', { name: 'Notification body' })
+            .fill('Testing notification history filtering.');
+
+        await page.getByRole('button', {
+            name: 'Send notification',
+        }).click();
+
+        // Wait until backend confirms notification creation.
+        await expect(
+            page.getByRole('heading', { name: 'Delivery result' })
+        ).toBeVisible({ timeout: 15000 });
+
+        await expect(
+            page.getByText(/Notification ID: #\d+/)
+        ).toBeVisible();
+
+        // 2. Open notification history.
         await page.goto('/history');
 
         await expect(
@@ -35,7 +64,7 @@ test.describe('Notification history', () => {
             })
         ).toBeVisible();
 
-        // Enter the OPS test user's database ID.
+        // 3. Apply user ID filter.
         await page.getByRole('textbox', { name: 'User ID' })
             .fill('45');
 
@@ -43,27 +72,18 @@ test.describe('Notification history', () => {
             name: 'Apply filters',
         }).click();
 
-        // Verify the filter is reflected in the URL.
         await expect(page).toHaveURL(/userId=45/);
 
-        // Verify the results table is displayed.
-        await expect(
-            page.getByRole('heading', {
-                name: 'Notifications',
-                exact: true,
-            })
-        ).toBeVisible();
-
-        // Every displayed notification must belong to user 45.
-        const rows = page.getByRole('row').filter({
-            has: page.getByRole('cell', {
-                name: '45',
-                exact: true,
-            }),
-        });
+        // 4. Verify matching notification exists.
+        const rows = page.locator('tbody tr');
 
         await expect(rows.first()).toBeVisible();
+
+        await expect(
+            rows.first().getByText('45', { exact: true })
+        ).toBeVisible();
     });
+
 
     test('should show validation error for an invalid date range', async ({ page }) => {
         await page.goto('/history');
