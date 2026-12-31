@@ -1,0 +1,55 @@
+
+services:
+  mysql:
+    image: mysql:8.0.46
+    container_name: push-notification-mysql
+    restart: unless-stopped
+    environment:
+      MYSQL_ROOT_PASSWORD: local_root_password
+      MYSQL_DATABASE: push_notification_db
+      MYSQL_USER: push_app
+      MYSQL_PASSWORD: local_app_password
+    volumes:
+      - mysql_data:/var/lib/mysql
+    healthcheck:
+      test: ["CMD", "mysqladmin", "ping", "-h", "localhost", "-uroot", "-plocal_root_password"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+      start_period: 30s
+
+  backend:
+    image: push-notification-backend:local
+    container_name: push-notification-backend
+    restart: unless-stopped
+    depends_on:
+      mysql:
+        condition: service_healthy
+    environment:
+      SPRING_PROFILES_ACTIVE: dev
+      SERVER_PORT: "8081"
+      DB_URL: "jdbc:mysql://mysql:3306/push_notification_db?connectionTimeZone=UTC&forceConnectionTimeZoneToSession=true"
+      DB_USERNAME: push_app
+      DB_PASSWORD: local_app_password
+      JWT_SECRET: ${JWT_SECRET:?JWT_SECRET is required}
+      FCM_MODE: mock
+      WORKER_ENABLED: "true"
+      FIREBASE_ADMIN_ENABLED: ${FIREBASE_ADMIN_ENABLED:?Firebase Admin setting is required}
+      FIREBASE_PROJECT_ID: ${FIREBASE_PROJECT_ID:?Firebase project ID is required}
+      GOOGLE_APPLICATION_CREDENTIALS: /run/secrets/firebase-service-account.json
+    volumes:
+      - ./secrets/firebase-service-account.json:/run/secrets/firebase-service-account.json:ro
+    ports:
+      - "8081:8081"
+
+  frontend:
+    image: push-notification-frontend:local
+    container_name: push-notification-frontend
+    restart: unless-stopped
+    depends_on:
+      - backend
+    ports:
+      - "3000:80"
+
+volumes:
+  mysql_data:
