@@ -1,0 +1,165 @@
+
+name: Playwright E2E Tests
+
+on:
+
+  push:
+    branches:
+      - main
+      - feature/sonarcloud-analysis
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  e2e:
+    name: Playwright End-to-End Tests
+    runs-on: ubuntu-latest
+
+    services:
+      mysql:
+        image: mysql:8.0.46
+        env:
+          MYSQL_ROOT_PASSWORD: ci_root_password
+          MYSQL_DATABASE: push_notification_db
+          MYSQL_USER: push_app
+          MYSQL_PASSWORD: ${{ secrets.DB_PASSWORD }}
+        ports:
+          - 3306:3306
+        options: >-
+          --health-cmd="mysqladmin ping -h localhost -uroot -pci_root_password"
+          --health-interval=10s
+          --health-timeout=5s
+          --health-retries=10
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Java
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '25'
+          cache: maven
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+
+      - name: Install frontend dependencies
+        working-directory: frontend
+        run: npm ci
+
+      - name: Install Chromium
+        working-directory: frontend
+        run: npx playwright install --with-deps chromium
+
+      - name: Create Firebase service account file
+        env:
+          FIREBASE_JSON: ${{ secrets.FIREBASE_SERVICE_ACCOUNT_JSON }}
+        run: |
+          mkdir -p backend/secrets
+          printf '%s' "$FIREBASE_JSON" > backend/secrets/firebase-service-account.json
+          chmod 600 backend/secrets/firebase-service-account.json
+
+      - name: Start backend
+        working-directory: backend
+        env:
+          SPRING_PROFILES_ACTIVE: dev
+          SERVER_PORT: 8081
+          DB_URL: jdbc:mysql://127.0.0.1:3306/push_notification_db?connectionTimeZone=UTC&forceConnectionTimeZoneToSession=true
+          DB_USERNAME: push_app
+          DB_PASSWORD: ${{ secrets.DB_PASSWORD }}
+          JWT_SECRET: ${{ secrets.JWT_SECRET }}
+          FCM_MODE: mock
+          WORKER_ENABLED: "true"
+          FIREBASE_ADMIN_ENABLED: "true"
+          FIREBASE_PROJECT_ID: ${{ vars.VITE_FIREBASE_PROJECT_ID }}
+          GOOGLE_APPLICATION_CREDENTIALS: ${{ github.workspace }}/backend/secrets/firebase-service-account.json
+        run: |
+          chmod +x ./mvnw
+          nohup ./mvnw spring-boot:run > ../backend.log 2>&1 &
+          echo $! > ../backend.pid
+
+      - name: Wait for backend
+        run: |
+          for i in {1..60}; do
+            if curl -fsS http://127.0.0.1:8081/actuator/health; then
+              echo "Backend is healthy"
+              exit 0
+            fi
+            sleep 5
+          done
+          echo "Backend failed to start"
+          cat backend.log
+          exit 1
+
+      - name: Seed E2E OPS user
+        env:
+          MYSQL_PWD: ${{ secrets.DB_PASSWORD }}
+          E2E_EMAIL: ${{ secrets.E2E_EMAIL }}
+          E2E_FIREBASE_UID: ${{ secrets.E2E_FIREBASE_UID }}
+        run: |
+          email_sql="${E2E_EMAIL//\'/\'\'}"
+          uid_sql="${E2E_FIREBASE_UID//\'/\'\'}"
+
+          mysql -h 127.0.0.1 -P 3306 -u push_app push_notification_db <<SQL
+          INSERT INTO app_user
+              (id, name, email, role, firebase_uid)
+          VALUES
+              (45, 'Operations User', '${email_sql}', 'OPS', '${uid_sql}');
+          SQL
+
+      - name: Create Playwright environment
+        working-directory: frontend
+        env:
+          E2E_EMAIL: ${{ secrets.E2E_EMAIL }}
+          E2E_PASSWORD: ${{ secrets.E2E_PASSWORD }}
+          VITE_FIREBASE_API_KEY: ${{ secrets.VITE_FIREBASE_API_KEY }}
+          VITE_FIREBASE_AUTH_DOMAIN: ${{ vars.VITE_FIREBASE_AUTH_DOMAIN }}
+          VITE_FIREBASE_PROJECT_ID: ${{ vars.VITE_FIREBASE_PROJECT_ID }}
+          VITE_FIREBASE_STORAGE_BUCKET: ${{ vars.VITE_FIREBASE_STORAGE_BUCKET }}
+          VITE_FIREBASE_MESSAGING_SENDER_ID: ${{ vars.VITE_FIREBASE_MESSAGING_SENDER_ID }}
+          VITE_FIREBASE_APP_ID: ${{ vars.VITE_FIREBASE_APP_ID }}
+          VITE_FIREBASE_VAPID_KEY: ${{ secrets.VITE_FIREBASE_VAPID_KEY }}
+        run: |
+          {
+            echo "E2E_EMAIL=$E2E_EMAIL"
+            echo "E2E_PASSWORD=$E2E_PASSWORD"
+            echo "VITE_FIREBASE_API_KEY=$VITE_FIREBASE_API_KEY"
+            echo "VITE_FIREBASE_AUTH_DOMAIN=$VITE_FIREBASE_AUTH_DOMAIN"
+            echo "VITE_FIREBASE_PROJECT_ID=$VITE_FIREBASE_PROJECT_ID"
+            echo "VITE_FIREBASE_STORAGE_BUCKET=$VITE_FIREBASE_STORAGE_BUCKET"
+            echo "VITE_FIREBASE_MESSAGING_SENDER_ID=$VITE_FIREBASE_MESSAGING_SENDER_ID"
+            echo "VITE_FIREBASE_APP_ID=$VITE_FIREBASE_APP_ID"
+            echo "VITE_FIREBASE_VAPID_KEY=$VITE_FIREBASE_VAPID_KEY"
+          } > .env.test
+
+      - name: Run Playwright E2E tests
+        working-directory: frontend
+        run: npm run test:e2e
+
+      - name: Upload Playwright HTML report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: playwright-html-report
+          path: frontend/playwright-report/
+          if-no-files-found: warn
+
+      - name: Upload Playwright test results
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: playwright-test-results
+          path: frontend/test-results/
+          if-no-files-found: warn
+
+      - name: Remove Firebase service account
+        if: always()
+        run: rm -f backend/secrets/firebase-service-account.json

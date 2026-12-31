@@ -11,8 +11,12 @@ import push_notification_system.repository.AppUserRepository;
 
 import java.time.Instant;
 import java.util.List;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 
 public class FirebaseJwtDecoder implements JwtDecoder {
+    private static final Logger log =
+            LoggerFactory.getLogger(FirebaseJwtDecoder.class);
 
     private final FirebaseAuth firebaseAuth;
     private final AppUserRepository appUserRepository;
@@ -73,6 +77,11 @@ public class FirebaseJwtDecoder implements JwtDecoder {
                     .build();
 
         } catch (FirebaseAuthException ex) {
+
+            log.error(
+                    "Firebase token verification failed. Error code: {}",
+                    ex.getAuthErrorCode()
+            );
 
             throw new BadJwtException(
                     "Invalid Firebase authentication token",

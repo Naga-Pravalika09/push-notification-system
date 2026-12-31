@@ -28,9 +28,9 @@ services:
     environment:
       SPRING_PROFILES_ACTIVE: dev
       SERVER_PORT: "8081"
-      DB_URL: "jdbc:mysql://mysql:3306/push_notification_db?connectionTimeZone=UTC&forceConnectionTimeZoneToSession=true"
+      DB_URL: "jdbc:mysql://host.docker.internal:3305/push_notification_db?connectionTimeZone=UTC&forceConnectionTimeZoneToSession=true"
       DB_USERNAME: push_app
-      DB_PASSWORD: local_app_password
+      DB_PASSWORD: ${DB_PASSWORD:?DB_PASSWORD is required}
       JWT_SECRET: ${JWT_SECRET:?JWT_SECRET is required}
       FCM_MODE: mock
       WORKER_ENABLED: "true"
