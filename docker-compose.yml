@@ -19,6 +19,9 @@ services:
       start_period: 30s
 
   backend:
+    build:
+      context: ./backend
+      dockerfile: Dockerfile
     image: push-notification-backend:local
     container_name: push-notification-backend
     restart: unless-stopped
