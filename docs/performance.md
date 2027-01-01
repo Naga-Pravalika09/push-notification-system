@@ -170,3 +170,19 @@ These results apply to the measured local environment
 and do not establish production performance guarantees.
 Higher concurrency and sustained load require
 additional testing.
+
+## Latest remediation performance verification
+
+100 virtual users, 30-second local history API load test:
+
+- Notification records: 120019
+- Delivery records: 120017
+- HTTP requests: 2781
+- Successful checks: 5562 out of 5562
+- Average response time: 88.99 ms
+- P95 response time: 156.95 ms
+- Throughput: 89.64 requests/sec
+- HTTP failure rate: 0%
+
+These measurements apply to the local notification history API,
+not production throughput or trigger API performance.

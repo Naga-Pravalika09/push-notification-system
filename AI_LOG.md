@@ -125,3 +125,13 @@ no Docker engine and no working Chromium binary. Backend, Compose, real
 Firebase, PIT, E2E and the performance targets are therefore not verified here.
 The project owner must review all changes, execute the required checks and
 explain the database-lock trade-off to the evaluation panel.
+
+## Final remediation lessons - 2027-01-02
+
+| AI-assisted mistake | Correction | Verification |
+|---|---|---|
+| Frontend health check used localhost and failed inside Nginx container. | Changed the health check to 127.0.0.1. | All Compose containers became healthy. |
+| Playwright selectors matched multiple elements. | Used more specific accessible locators and notification assertions. | All three consecutive E2E runs passed. |
+| JWT configuration tests contained nested Mockito stubbing. | Corrected the mock initialization and stubbing order. | Eight security tests passed and SonarQube quality gate passed. |
+| V9 used a STORED generated column unsupported by TiDB ALTER TABLE. | Changed to an indexed VIRTUAL generated column and recovered the failed migration record. | MySQL tests passed, TiDB duplicate protection verified, and Render deployment succeeded. |
+
