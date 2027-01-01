@@ -1,5 +1,5 @@
 import axios from 'axios'
-import type { User } from 'firebase/auth'
+import type { SessionUser } from '../config/authSession'
 import { auth } from '../config/firebase'
 import { registerDevice, removeDevice, removeDeviceByToken } from '../api/deviceApi'
 import { generateFcmToken, revokeFcmToken } from './pushNotificationService'
@@ -36,9 +36,9 @@ async function removeId(id: number, bearer: string) {
     }
 }
 
-export function reconcileBrowserRegistration(user: User, interactive = false) {
+export function reconcileBrowserRegistration(user: SessionUser, interactive = false) {
     return serialize(async () => {
-        if (auth.currentUser?.uid !== user.uid) throw new Error('Account changed. Try again.')
+        if (auth?.currentUser?.uid !== user.uid) throw new Error('Account changed. Try again.')
         if (!interactive && (!('Notification' in window) || Notification.permission !== 'granted')) return null
         let existing = read()
         if (existing && existing.uid !== user.uid) {
@@ -49,16 +49,16 @@ export function reconcileBrowserRegistration(user: User, interactive = false) {
         }
         const bearer = await user.getIdToken()
         let token = await generateFcmToken(interactive)
-        if (auth.currentUser?.uid !== user.uid) throw new Error('Account changed. Try again.')
+        if (auth?.currentUser?.uid !== user.uid) throw new Error('Account changed. Try again.')
         const result = await registerDevice({ token, platform: 'WEB' }, bearer).catch(async error => {
             if (!axios.isAxiosError(error) || error.response?.status !== 409) throw error
             // Legacy registration on a shared browser: rotate rather than taking over its token.
             await revokeFcmToken()
             token = await generateFcmToken(false)
-            if (auth.currentUser?.uid !== user.uid) throw new Error('Account changed. Try again.')
+            if (auth?.currentUser?.uid !== user.uid) throw new Error('Account changed. Try again.')
             return registerDevice({ token, platform: 'WEB' }, bearer)
         })
-        if (auth.currentUser?.uid !== user.uid) {
+        if (auth?.currentUser?.uid !== user.uid) {
             await removeId(result.id, bearer)
             throw new Error('Account changed. Try again.')
         }
@@ -70,7 +70,7 @@ export function reconcileBrowserRegistration(user: User, interactive = false) {
     })
 }
 
-export function unregisterBrowser(user: User) {
+export function unregisterBrowser(user: SessionUser) {
     return serialize(async () => {
         const existing = read()
         // A previously switched account must not remove the current account's subscription.

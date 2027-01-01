@@ -1,8 +1,8 @@
 import { createContext } from 'react'
-import type { User } from 'firebase/auth'
+import type { SessionUser } from '../config/authSession'
 
 export interface AuthContextValue {
-    user: User | null
+    user: SessionUser | null
     isAuthenticated: boolean
     loading: boolean
     login: (email: string, password: string) => Promise<void>

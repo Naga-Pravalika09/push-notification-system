@@ -30,6 +30,7 @@ async function registerServiceWorker() {
 
 // Request permission and generate a browser FCM token.
 export async function generateFcmToken(interactive = true): Promise<string> {
+    if (!firebaseApp) throw new Error('Browser push requires Firebase mode. Use a test token for local mock delivery.')
     if (
         !('Notification' in window) ||
         !('serviceWorker' in navigator)
@@ -75,7 +76,7 @@ export async function generateFcmToken(interactive = true): Promise<string> {
 
 // Receive messages while the application is open.
 export async function listenForMessages() {
-    if (!(await isSupported())) {
+    if (!firebaseApp || !(await isSupported())) {
         return () => {}
     }
 
@@ -101,8 +102,9 @@ export async function listenForMessages() {
 
 // Invalidate the browser's subscription, independently of Firebase Auth sign-out.
 export async function revokeFcmToken(): Promise<void> {
-    if (!(await isSupported())) return
-    await deleteToken(getMessaging(firebaseApp))
+    if (!firebaseApp || !(await isSupported())) return
+    const deleted = await deleteToken(getMessaging(firebaseApp))
+    if (!deleted) throw new Error("Browser push subscription could not be revoked.")
     const registration = await navigator.serviceWorker.getRegistration()
     if (registration) {
         const displayed = await registration.getNotifications()

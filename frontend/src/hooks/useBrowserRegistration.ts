@@ -1,12 +1,13 @@
 import { useEffect } from 'react'
 import { notifications } from '@mantine/notifications'
+import { localAuthMode } from '../config/firebase'
 import { useAuth } from './useAuth'
 import { reconcileBrowserRegistration } from '../services/browserRegistration'
 
 export function useBrowserRegistration() {
     const { user } = useAuth()
     useEffect(() => {
-        if (!user) return
+        if (!user || localAuthMode) return
         let active = true
         const refresh = () => {
             if (!active || document.visibilityState !== 'visible') return

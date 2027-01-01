@@ -1,58 +1,58 @@
-
+# Local development only. Use production/staging profiles for real deployment.
 services:
   mysql:
     image: mysql:8.0.46
-    container_name: push-notification-mysql
     restart: unless-stopped
     environment:
-      MYSQL_ROOT_PASSWORD: local_root_password
+      MYSQL_ROOT_PASSWORD: ${MYSQL_ROOT_PASSWORD:?Run python scripts/setup-local.py}
       MYSQL_DATABASE: push_notification_db
       MYSQL_USER: push_app
-      MYSQL_PASSWORD: local_app_password
+      MYSQL_PASSWORD: ${DB_PASSWORD:?Run python scripts/setup-local.py}
     volumes:
       - mysql_data:/var/lib/mysql
     healthcheck:
-      test: ["CMD", "mysqladmin", "ping", "-h", "localhost", "-uroot", "-plocal_root_password"]
-      interval: 10s
+      test: ["CMD-SHELL", "mysql -u push_app -p\"$$MYSQL_PASSWORD\" push_notification_db -e 'SELECT 1' >/dev/null 2>&1"]
+      interval: 5s
       timeout: 5s
-      retries: 10
-      start_period: 30s
-
+      retries: 30
   backend:
-    build:
-      context: ./backend
-      dockerfile: Dockerfile
+    build: ./backend
     image: push-notification-backend:local
-    container_name: push-notification-backend
-    restart: unless-stopped
     depends_on:
       mysql:
         condition: service_healthy
     environment:
       SPRING_PROFILES_ACTIVE: dev
       SERVER_PORT: "8081"
-      DB_URL: "jdbc:mysql://host.docker.internal:3305/push_notification_db?connectionTimeZone=UTC&forceConnectionTimeZoneToSession=true"
+      DB_URL: jdbc:mysql://mysql:3306/push_notification_db?connectionTimeZone=UTC&forceConnectionTimeZoneToSession=true
       DB_USERNAME: push_app
-      DB_PASSWORD: ${DB_PASSWORD:?DB_PASSWORD is required}
-      JWT_SECRET: ${JWT_SECRET:?JWT_SECRET is required}
+      DB_PASSWORD: ${DB_PASSWORD:?Run python scripts/setup-local.py}
+      JWT_SECRET: ${JWT_SECRET:?Run python scripts/setup-local.py}
       FCM_MODE: mock
       WORKER_ENABLED: "true"
-      FIREBASE_ADMIN_ENABLED: ${FIREBASE_ADMIN_ENABLED:?Firebase Admin setting is required}
-      FIREBASE_PROJECT_ID: ${FIREBASE_PROJECT_ID:?Firebase project ID is required}
-      GOOGLE_APPLICATION_CREDENTIALS: /run/secrets/firebase-service-account.json
-    volumes:
-      - ./secrets/firebase-service-account.json:/run/secrets/firebase-service-account.json:ro
+      FIREBASE_ADMIN_ENABLED: "false"
+    healthcheck:
+      test: ["CMD", "curl", "-fsS", "http://localhost:8081/actuator/health"]
+      interval: 5s
+      timeout: 5s
+      retries: 60
     ports:
-      - "8081:8081"
-
+      - "127.0.0.1:8081:8081"
   frontend:
+    build:
+      context: ./frontend
+      args:
+        VITE_AUTH_MODE: local
     image: push-notification-frontend:local
-    container_name: push-notification-frontend
-    restart: unless-stopped
     depends_on:
-      - backend
+      backend:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "wget", "-qO-", "http://localhost/health"]
+      interval: 5s
+      timeout: 5s
+      retries: 12
     ports:
-      - "3000:80"
-
+      - "127.0.0.1:3000:80"
 volumes:
   mysql_data:

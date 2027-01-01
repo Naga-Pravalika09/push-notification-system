@@ -7,6 +7,8 @@ FROM node:22-alpine AS builder
 WORKDIR /app
 
 # Firebase configuration supplied at build time
+ARG VITE_AUTH_MODE=firebase
+ENV VITE_AUTH_MODE=$VITE_AUTH_MODE
 ARG VITE_FIREBASE_API_KEY
 ARG VITE_FIREBASE_AUTH_DOMAIN
 ARG VITE_FIREBASE_PROJECT_ID

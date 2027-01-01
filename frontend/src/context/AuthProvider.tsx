@@ -7,7 +7,10 @@ import {
     signOut,
 } from 'firebase/auth'
 
-import type { User } from 'firebase/auth'
+import type { SessionUser } from '../config/authSession'
+import { clearLocalSession, restoreLocalToken, setLocalSession } from '../config/authSession'
+import { apiClient } from '../api/apiClient'
+import type { CurrentUserResponse } from '../types/user'
 
 import { auth } from '../config/firebase'
 import { queryClient } from '../config/queryClient'
@@ -22,11 +25,24 @@ interface AuthProviderProps {
 export function AuthProvider({
                                  children,
                              }: AuthProviderProps) {
-    const [user, setUser] = useState<User | null>(null)
+    const [user, setUser] = useState<SessionUser | null>(null)
     const [loading, setLoading] = useState(true)
 
     // Restore the Firebase session after a page refresh.
     useEffect(() => {
+        if (!auth) {
+            const token = restoreLocalToken()
+            let active = true
+            if (!token) { setLoading(false); return }
+            void apiClient.get<CurrentUserResponse>('/me', {
+                headers: { Authorization: `Bearer ${token}` },
+            }).then(({ data }) => {
+                if (active) setUser(setLocalSession(data.id, token))
+            }).catch(() => {
+                if (active) clearLocalSession()
+            }).finally(() => { if (active) setLoading(false) })
+            return () => { active = false }
+        }
         const unsubscribe = onAuthStateChanged(
             auth,
             (currentUser) => {
@@ -40,6 +56,15 @@ export function AuthProvider({
     }, [])
 
     const login = async (email: string, password: string) => {
+        if (!auth) {
+            const token = password.trim()
+            const { data } = await apiClient.get<CurrentUserResponse>('/me', {
+                headers: { Authorization: `Bearer ${token}` },
+            })
+            queryClient.clear()
+            setUser(setLocalSession(data.id, token))
+            return
+        }
         await signInWithEmailAndPassword(
             auth,
             email.trim(),
@@ -48,6 +73,12 @@ export function AuthProvider({
     }
 
     const logout = async () => {
+        if (!auth) {
+            clearLocalSession()
+            setUser(null)
+            queryClient.clear()
+            return
+        }
         const current = auth.currentUser
         try {
             if (current) await unregisterBrowser(current)

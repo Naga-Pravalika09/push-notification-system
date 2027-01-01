@@ -1,5 +1,5 @@
 import axios from 'axios'
-import { auth } from '../config/firebase'
+import { getSessionUser } from '../config/authSession'
 
 export const apiClient = axios.create({
     baseURL: '/api',
@@ -11,7 +11,7 @@ export const apiClient = axios.create({
 
 // Attach a valid Firebase ID token to every API request.
 apiClient.interceptors.request.use(async (config) => {
-    const user = auth.currentUser
+    const user = getSessionUser()
 
     if (user && !config.headers.has('Authorization')) {
         const token = await user.getIdToken()
