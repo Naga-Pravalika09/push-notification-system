@@ -130,11 +130,43 @@ Test configuration:
 - Increase storage requirements.
 - Add overhead to inserts and updates.
 
-### Conclusion
+## Post-remediation Performance Verification
 
-Database indexing and keyset pagination improved
-large-history query performance.
+Date: 2027-01-02
 
-The 300-VU load test exposed a need for further
-investigation into application performance under
-high concurrency.
+Environment:
+- Java 25
+- MySQL 8.0.46
+- Docker Compose
+- Windows
+- Grafana k6
+
+Dataset:
+- Notification records: 120,019
+- Delivery records: 120,017
+
+Load test:
+- Endpoint: GET /api/notifications
+- Virtual users: 100
+- Duration: 30 seconds
+
+| Metric | Result |
+|---|---:|
+| HTTP requests | 2,781 |
+| Successful checks | 5,562/5,562 |
+| HTTP failure rate | 0% |
+| Average response time | 88.99 ms |
+| Median response time | 44.54 ms |
+| P90 response time | 96.91 ms |
+| P95 response time | 156.95 ms |
+| Maximum response time | 1.47 s |
+| Throughput | 89.64 requests/sec |
+
+Conclusion:
+The remediated notification history API handled the
+100-user local load test with no HTTP failures.
+
+These results apply to the measured local environment
+and do not establish production performance guarantees.
+Higher concurrency and sustained load require
+additional testing.

@@ -210,7 +210,7 @@ the integration implementation to change independently.
 
 ### 5.1 Database Selection
 
-MySQL 8.4 with the InnoDB storage engine is used for
+MySQL 8.0.46 with the InnoDB storage engine is used for
 relational storage, transaction management, row-level
 locking and persistent asynchronous job processing.
 
@@ -313,7 +313,7 @@ returns an UNREGISTERED response.
 
 Stores reusable notification templates with placeholders.
 
-Template names are unique.
+Active template names are unique.
 
 Soft deletion prevents deleted templates from being
 used for new requests while preserving historical
@@ -492,7 +492,7 @@ Response: 201 Created
 
 Validation:
 
-- Template name must be unique and non-blank.
+- An active template name must be unique and non-blank.
 - Title and body are mandatory.
 - Link URL is optional.
 - Placeholders must follow the {{variableName}} format.
@@ -1143,35 +1143,29 @@ transactions to limit lock duration and isolate failures.
 
 ### 8.5 Concurrent Job Processing
 
-Multiple workers must avoid processing the same
-delivery job simultaneously.
-
-MySQL row-level locking is used with
-FOR UPDATE SKIP LOCKED.
-
-Example job selection:
+Migration V8 creates a permanent singleton row in `notification_worker_lock`.
+Every worker transaction acquires it before selecting a queued delivery:
 
 ```sql
+SELECT id FROM notification_worker_lock WHERE id = 1 FOR UPDATE;
 SELECT id, notification_id, device_id, attempts
 FROM notification_delivery
 WHERE status = 'QUEUED'
   AND next_retry_at <= CURRENT_TIMESTAMP(6)
 ORDER BY next_retry_at ASC, id ASC
-LIMIT 1
-FOR UPDATE SKIP LOCKED;
+LIMIT 1 FOR UPDATE;
 ```
 
-The query runs inside an explicit database transaction.
+With READ COMMITTED, workers serialize the complete select/send/aggregate
+transaction across instances. This avoids SKIP LOCKED, protects aggregate
+status and limits throughput to one provider call at a time. Concurrent trigger
+requests still persist jobs independently. This is an at-least-once delivery
+design: a process crash after FCM acceptance but before database commit can
+produce a duplicate. Provider idempotency or a lease-based worker with a
+separate finalization protocol is future work, not a guarantee.
 
-The selected row remains locked while the worker
-processes the delivery and records its outcome.
-
-Other workers skip locked rows and select different
-eligible jobs.
-
-The parent notification is also locked when finalizing
-delivery outcomes to maintain consistent aggregate
-status across concurrent workers.
+Run the SQL/migrations and multi-worker tests on the exact target TiDB version
+before using TiDB; removal of SKIP LOCKED does not prove compatibility.
 
 ### 8.6 Transaction Boundaries
 
@@ -1566,8 +1560,7 @@ JWT validation includes:
 Local development uses a controlled development
 token issuer or token-generation utility.
 
-Production authentication is delegated to a
-trusted identity provider.
+Production and staging verify Firebase ID tokens, map the verified Firebase UID to app_user.firebase_uid, and derive roles from the DB. Machine authentication requires an explicitly configured independent issuer, audience, subject and SERVICE application account. Without it, production service-trigger requests are unavailable.
 
 No unauthenticated token-generation endpoint is
 exposed by the notification backend.
@@ -2483,7 +2476,7 @@ flowchart TD
 
     subgraph DC[Docker Compose]
         FE -->|API requests| BE[Spring Boot Backend]
-        BE --> DB[(MySQL 8.4)]
+        BE --> DB[(MySQL 8.0.46)]
         BE --> MOCK[Mock FCM Implementation]
     end
 
@@ -2499,11 +2492,10 @@ application and does not require a separate container.
 | Service | Purpose | Proposed local port |
 |---------|---------|---------------------|
 | frontend | React application served by Nginx | 3000 |
-| backend | Spring Boot REST API | 8080 |
-| mysql | MySQL database | 3307 on host, 3306 internally |
+| backend | Spring Boot REST API | 8081 |
+| mysql | MySQL database | 3306 internally only |
 
-Host port 3307 is selected to avoid conflicts with
-an existing local MySQL installation on port 3306.
+MySQL is not published to the host. The API and frontend are bound to loopback for local use.
 
 ### 18.3 Startup Sequence
 
@@ -2528,7 +2520,9 @@ local environment file excluded from Git.
 ### 18.5 Proposed Startup Command
 
 ```bash
-docker compose up --build
+python scripts/setup-local.py
+docker compose up --build --wait
+python scripts/seed-local.py
 ```
 
 The final README documents configuration, startup,
@@ -2542,9 +2536,7 @@ seed execution, authentication and troubleshooting.
 
 GitHub Actions is the selected CI/CD platform.
 
-The original capstone brief specifies Jenkins.
-GitHub Actions is the proposed replacement and
-requires confirmation from the project evaluator.
+The updated capstone requirement, as communicated by the project owner, uses GitHub Actions for CI/CD. The pipeline is considered verified only after an actual successful run.
 
 The workflow covers backend builds, frontend builds,
 integration tests, coverage gates, mutation testing,
@@ -2564,7 +2556,7 @@ flowchart TD
     A[Push or Pull Request] --> B[Checkout Repository]
 
     B --> C[Set Up Java 25]
-    B --> D[Set Up Node.js 24]
+    B --> D[Set Up Node.js 22]
 
     C --> E[Start MySQL Test Database]
     E --> F[Backend Build and Tests]
@@ -2607,7 +2599,7 @@ flowchart TD
 
 ### 19.5 Frontend Pipeline
 
-1. Configure Node.js 24.
+1. Configure Node.js 22.
 2. Install dependencies using npm ci.
 3. Execute TypeScript checks.
 4. Execute linting checks.
@@ -2921,7 +2913,7 @@ Each pull request includes:
 | Maven Wrapper | Reproducible backend builds |
 | Spring Data JPA | Relational persistence and repositories |
 | Hibernate | Object-relational mapping |
-| MySQL 8.4 | Transactional persistence and durable job processing |
+| MySQL 8.0.46 | Transactional persistence and durable job processing |
 | Flyway | Version-controlled schema migrations |
 | Spring Security | Authentication and authorization |
 | JWT | Stateless API authentication |
@@ -2979,8 +2971,7 @@ Trade-off:
 Queries must exclude deleted templates, and template
 name reuse requires a defined policy.
 
-The initial implementation reserves deleted template
-names to preserve uniqueness.
+V9 uses a generated active_name column and unique index to enforce uniqueness only for active templates. Deleted rows keep their original names and IDs.
 
 ### 23.6 Rendered Snapshots vs Dynamic Rendering
 
@@ -3015,18 +3006,16 @@ Immediate revocation is more complex, and token
 expiration, issuer validation and key rotation must
 be managed carefully.
 
-### 23.9 GitHub Actions vs Jenkins
+### 23.9 GitHub Actions
 
 GitHub Actions supports repository-integrated workflows,
 pull request checks and hosted build runners.
 
 Trade-off:
 
-The original project requirement specifies Jenkins.
-The proposed substitution must be communicated to
-the evaluator.
+GitHub Actions is the sole CI/CD pipeline for the updated capstone requirement. Validate it using actual pull request checks and published reports.
 
-Both approaches can implement the required build,
+The workflows implement the required build,
 testing, coverage and mutation checks.
 
 ---
@@ -3178,3 +3167,7 @@ and verification are completed.
 - [ ] AI_LOG.md contains three to five genuine corrections.
 - [ ] No real credentials are committed to GitHub.
 - [ ] Fresh-clone setup is independently verified.
+
+## Remediation implementation notes
+
+The current operational instructions and verification limitations are in the root README and docs/remediation-verification.md. V8 and V9 are additive Flyway migrations; do not edit previously applied migrations. The optional Firebase Compose override is for real local demonstration, while default Compose and PR E2E use mock FCM. DELETE /api/devices/by-token is ownership-scoped and idempotent, accepting the existing device-registration JSON (token/platform); it supports logout cleanup. A Firebase token belonging to another user must not be reassigned: revoke and rotate the browser subscription before registering under the new account. The worker's database status SENT confirms provider acceptance, not device receipt.

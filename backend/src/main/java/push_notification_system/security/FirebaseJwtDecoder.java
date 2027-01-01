@@ -7,6 +7,7 @@ import org.springframework.security.oauth2.jwt.BadJwtException;
 import org.springframework.security.oauth2.jwt.Jwt;
 import org.springframework.security.oauth2.jwt.JwtDecoder;
 import push_notification_system.entity.AppUser;
+import push_notification_system.enums.UserRole;
 import push_notification_system.repository.AppUserRepository;
 
 import java.time.Instant;
@@ -47,6 +48,10 @@ public class FirebaseJwtDecoder implements JwtDecoder {
                                     "Firebase account is not linked"
                             )
                     );
+
+            if (user.getRole() == UserRole.SERVICE) {
+                throw new BadJwtException("Browser identities cannot be service accounts");
+            }
 
             Number issuedAt = (Number) verifiedToken
                     .getClaims()

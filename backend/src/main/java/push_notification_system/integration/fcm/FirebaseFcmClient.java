@@ -7,6 +7,8 @@ import com.google.firebase.messaging.MessagingErrorCode;
 import com.google.firebase.messaging.Notification;
 import com.google.firebase.messaging.WebpushConfig;
 import com.google.firebase.messaging.WebpushFcmOptions;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.stereotype.Component;
 import push_notification_system.dto.response.RenderedNotification;
@@ -19,6 +21,7 @@ import push_notification_system.dto.response.RenderedNotification;
 )
 public class FirebaseFcmClient implements FcmClient {
 
+    private static final Logger log = LoggerFactory.getLogger(FirebaseFcmClient.class);
     private final FirebaseMessaging firebaseMessaging;
 
     public FirebaseFcmClient(
@@ -68,10 +71,8 @@ public class FirebaseFcmClient implements FcmClient {
 
         } catch (FirebaseMessagingException ex) {
             // Identify the Firebase delivery failure.
-            System.err.println("FCM ERROR: " + ex.getMessage());
-            System.err.println("FCM CODE: " + ex.getErrorCode());
-            System.err.println("FCM MESSAGING CODE: " + ex.getMessagingErrorCode());
-            System.err.println("FCM CAUSE: " + ex.getCause());
+            log.warn("FCM delivery rejected: providerCode={}, messagingCode={}",
+                    ex.getErrorCode(), ex.getMessagingErrorCode());
 
             MessagingErrorCode code =
                     ex.getMessagingErrorCode();

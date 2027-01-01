@@ -106,7 +106,7 @@ class NotificationDeliveryRepositoryTest extends RepositoryTestSupport {
     private Long[] committedIds;
 
     @Test
-    void secondTransactionSkipsLockedJob() {
+    void secondTransactionWaitsForWorkerLock() throws Exception {
         var independent = new TransactionTemplate(transactions);
         independent.setPropagationBehavior(TransactionDefinition.PROPAGATION_REQUIRES_NEW);
         independent.setTimeout(10);
@@ -119,11 +119,23 @@ class NotificationDeliveryRepositoryTest extends RepositoryTestSupport {
                     first.getNotification().getId(), second.getNotification().getId()};
         });
 
+        assertEquals(1L, jobs.lockWorker());
         assertEquals(committedIds[0], jobs.findNextJobForUpdate().orElseThrow().getId());
-        independent.executeWithoutResult(status -> {
-            status.setRollbackOnly();
-            assertEquals(committedIds[1], jobs.findNextJobForUpdate().orElseThrow().getId());
-        });
+        var entered = new java.util.concurrent.CountDownLatch(1);
+        var pool = java.util.concurrent.Executors.newSingleThreadExecutor();
+        try {
+            var contender = pool.submit(() -> independent.execute(status -> {
+                entered.countDown();
+                return jobs.lockWorker();
+            }));
+            assertTrue(entered.await(5, java.util.concurrent.TimeUnit.SECONDS));
+            assertThrows(java.util.concurrent.TimeoutException.class,
+                    () -> contender.get(300, java.util.concurrent.TimeUnit.MILLISECONDS));
+            org.springframework.test.context.transaction.TestTransaction.end();
+            assertEquals(1L, contender.get(10, java.util.concurrent.TimeUnit.SECONDS));
+        } finally {
+            pool.shutdownNow();
+        }
     }
 
     @AfterTransaction

@@ -12,9 +12,10 @@ export const firebaseConfig = {
 }
 
 // Share one Firebase application across authentication and messaging.
-export const firebaseApp = initializeApp(firebaseConfig)
+export const localAuthMode = import.meta.env.VITE_AUTH_MODE === "local"
+export const firebaseApp = localAuthMode ? null : initializeApp(firebaseConfig)
 
-export const auth = getAuth(firebaseApp)
+export const auth = firebaseApp ? getAuth(firebaseApp) : null
 
 export const vapidKey =
     import.meta.env.VITE_FIREBASE_VAPID_KEY

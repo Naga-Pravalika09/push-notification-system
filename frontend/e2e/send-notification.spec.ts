@@ -1,28 +1,11 @@
 
 import { test, expect } from '@playwright/test';
+import { loginAsOps, seedDevice } from './helpers.js';
 
 test.describe('Send notification', () => {
     test('OPS user can send a custom notification to a user', async ({ page }) => {
-        const email = process.env.E2E_EMAIL;
-        const password = process.env.E2E_PASSWORD;
-
-        expect(email).toBeTruthy();
-        expect(password).toBeTruthy();
-
-        // 1. Authenticate as OPS.
-        await page.goto('/login');
-
-        await page.getByRole('textbox', { name: 'Email address' })
-            .fill(email!);
-
-        await page.getByRole('textbox', { name: 'Password' })
-            .fill(password!);
-
-        await page.getByRole('button', { name: 'Sign in' }).click();
-
-        await expect(page).toHaveURL(/\/dashboard$/, {
-            timeout: 15000,
-        });
+        await loginAsOps(page);
+        await seedDevice(page);
 
         // 2. Open Send notification.
         await page.goto('/send');
@@ -73,6 +56,14 @@ test.describe('Send notification', () => {
         await expect(
             resultCard.getByText('Status', { exact: true })
         ).toBeVisible();
+
+        const statusRow = resultCard
+            .getByText('Status', { exact: true })
+            .locator('..');
+
+        await expect(
+            statusRow.getByText('SENT', { exact: true })
+        ).toBeVisible({ timeout: 20000 });
 
         // Verify that the attempt count is displayed.
         await expect(

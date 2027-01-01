@@ -12,6 +12,7 @@ import {
     Routes,
 } from 'react-router'
 
+import { useBrowserRegistration } from './hooks/useBrowserRegistration'
 import { AuthProvider } from './context/AuthProvider'
 import { useAuth } from './hooks/useAuth'
 import { useCurrentUser } from './hooks/useCurrentUser'
@@ -46,6 +47,7 @@ function ProtectedRoutes({
                              profile,
                          }: ProtectedRoutesProps) {
     useForegroundNotifications()
+    useBrowserRegistration()
 
     const allowedRoutes = getAllowedNavigation(profile.role)
 
@@ -117,7 +119,7 @@ function AuthenticatedApplication() {
 
                     <Button
                         variant="default"
-                        onClick={() => void logout()}
+                        onClick={() => void logout().catch(() => undefined)}
                     >
                         Sign out
                     </Button>

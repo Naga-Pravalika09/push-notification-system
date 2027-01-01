@@ -60,7 +60,7 @@ class PushTemplateServiceTest {
     @Test
     void shouldCreateTemplateSuccessfully() {
 
-        when(templateRepository.existsByName(request.name()))
+        when(templateRepository.existsByNameAndDeletedFalse(request.name()))
                 .thenReturn(false);
 
         when(templateRepository.saveAndFlush(any(PushTemplate.class)))
@@ -87,7 +87,7 @@ class PushTemplateServiceTest {
     @Test
     void shouldRejectDuplicateTemplateName() {
 
-        when(templateRepository.existsByName(request.name()))
+        when(templateRepository.existsByNameAndDeletedFalse(request.name()))
                 .thenReturn(true);
 
         var exception = assertThrows(
@@ -151,7 +151,7 @@ class PushTemplateServiceTest {
         when(templateRepository.findByIdAndDeletedFalse(1L))
                 .thenReturn(Optional.of(template));
 
-        when(templateRepository.existsByNameAndIdNot(
+        when(templateRepository.existsByNameAndDeletedFalseAndIdNot(
                 updatedRequest.name(), 1L))
                 .thenReturn(false);
 
@@ -179,7 +179,7 @@ class PushTemplateServiceTest {
         when(templateRepository.findByIdAndDeletedFalse(1L))
                 .thenReturn(Optional.of(createTemplate()));
 
-        when(templateRepository.existsByNameAndIdNot(
+        when(templateRepository.existsByNameAndDeletedFalseAndIdNot(
                 request.name(), 1L))
                 .thenReturn(true);
 
@@ -281,7 +281,7 @@ class PushTemplateServiceTest {
     @Test
     void shouldHandleConcurrentDuplicateCreation() {
 
-        when(templateRepository.existsByName(request.name()))
+        when(templateRepository.existsByNameAndDeletedFalse(request.name()))
                 .thenReturn(false);
 
         SQLException sqlException = new SQLException(
@@ -305,7 +305,7 @@ class PushTemplateServiceTest {
     @Test
     void shouldPropagateUnexpectedDatabaseException() {
 
-        when(templateRepository.existsByName(request.name()))
+        when(templateRepository.existsByNameAndDeletedFalse(request.name()))
                 .thenReturn(false);
 
         var databaseError = new DataIntegrityViolationException(

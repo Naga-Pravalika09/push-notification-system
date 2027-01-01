@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import { localAuthMode } from '../../config/firebase'
 import { useQueryClient } from '@tanstack/react-query'
 
 import {
@@ -129,7 +130,7 @@ export default function DeliveryResult({
 
                         {data.status === 'SENT' && (
                             <Alert color="teal">
-                                Firebase accepted the notification.
+                                {localAuthMode ? "Mock provider accepted the notification." : "Firebase accepted the notification."}
                             </Alert>
                         )}
 

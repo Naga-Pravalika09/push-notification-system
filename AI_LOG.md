@@ -108,3 +108,20 @@ All generated suggestions were reviewed and tested before being incorporated int
 AI served as a supporting development and learning tool during the implementation of the Push Notification System. It helped accelerate debugging, improve technical understanding, explore optimization strategies, and organize project documentation.
 
 Final implementation decisions and verification remained part of the development process.
+
+## Remediation session — AI assistance record (2027-01-01)
+
+AI assisted with source reconstruction from the supplied flattened archive,
+Firebase identity mapping, ownership-safe device cleanup, worker serialization,
+active template uniqueness, mock-mode Compose, CI and release documentation.
+The first new React implementation failed ESLint because it synchronously
+updated state inside an effect; initialize loading state from the existing
+session instead. The first TypeScript build failed because NodeNext E2E
+imports omitted the .js extension; correct the imports and rerun.
+
+Both frontend lint and TypeScript/Vite builds subsequently passed. The Maven
+wrapper could not fetch its distribution; the runner had Java 21 rather than 25,
+no Docker engine and no working Chromium binary. Backend, Compose, real
+Firebase, PIT, E2E and the performance targets are therefore not verified here.
+The project owner must review all changes, execute the required checks and
+explain the database-lock trade-off to the evaluation panel.

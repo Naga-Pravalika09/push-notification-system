@@ -31,6 +31,12 @@ public class DeviceController {
                 .body(response);
     }
 
+    @DeleteMapping("/by-token")
+    public ResponseEntity<Void> removeOwnToken(@Valid @RequestBody DeviceRegistrationRequest request) {
+        deviceService.removeOwnToken(request.token());
+        return ResponseEntity.noContent().build();
+    }
+
     // Remove a device owned by the caller
     @DeleteMapping("/{id}")
     public ResponseEntity<Void> removeDevice(

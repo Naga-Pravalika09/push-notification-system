@@ -1,5 +1,20 @@
 /* global importScripts, firebase, self */
 
+// Register before Firebase installs its own click handler. Handle only our foreground notifications.
+self.addEventListener('notificationclick', event => {
+    const link = event.notification.data?.appLink
+    if (!link) return
+    event.stopImmediatePropagation()
+    event.notification.close()
+    event.waitUntil((async () => {
+        try {
+            const url = new URL(link)
+            if (url.protocol !== 'https:' || url.username || url.password) return
+            await self.clients.openWindow(url.href)
+        } catch { /* Ignore invalid links. */ }
+    })())
+})
+
 importScripts(
     'https://www.gstatic.com/firebasejs/11.10.0/firebase-app-compat.js',
 )

@@ -23,6 +23,7 @@ import {
 
 import { FirebaseError } from 'firebase/app'
 
+import { localAuthMode } from '../config/firebase'
 import { useAuth } from '../hooks/useAuth'
 
 import styles from './LoginPage.module.css'
@@ -41,8 +42,8 @@ export default function LoginPage() {
     ) => {
         event.preventDefault()
 
-        if (!email.trim() || !password) {
-            setError('Enter your email and password.')
+        if ((!localAuthMode && !email.trim()) || !password) {
+            setError(localAuthMode ? 'Enter a development JWT.' : 'Enter your email and password.')
             return
         }
 
@@ -72,7 +73,7 @@ export default function LoginPage() {
                         setError('Unable to sign in. Please try again.')
                 }
             } else {
-                setError('An unexpected error occurred.')
+                setError(localAuthMode ? 'Invalid or expired development token, or API unavailable.' : 'An unexpected error occurred.')
             }
         } finally {
             setSubmitting(false)
@@ -104,7 +105,7 @@ export default function LoginPage() {
                                     <Title order={2}>Welcome back</Title>
 
                                     <Text size="sm" c="dimmed" mt="xs">
-                                        Sign in to manage your notifications.
+                                        {localAuthMode ? "Local mock mode — no real notifications are sent." : "Sign in to manage your notifications."}
                                     </Text>
                                 </div>
 
@@ -117,7 +118,7 @@ export default function LoginPage() {
                                     </Alert>
                                 )}
 
-                                <TextInput
+                                {!localAuthMode && <TextInput
                                     label="Email address"
                                     placeholder="Enter your email"
                                     type="email"
@@ -128,11 +129,11 @@ export default function LoginPage() {
                                         setEmail(event.currentTarget.value)
                                     }
                                     required
-                                />
+                                />}
 
                                 <PasswordInput
-                                    label="Password"
-                                    placeholder="Enter your password"
+                                    label={localAuthMode ? "Development JWT" : "Password"}
+                                    placeholder={localAuthMode ? "Paste a local development token" : "Enter your password"}
                                     autoComplete="current-password"
                                     leftSection={<Lock size={17} />}
                                     value={password}

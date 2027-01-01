@@ -22,9 +22,9 @@ public interface PushTemplateRepository
             Pageable pageable
     );
 
-    boolean existsByName(String name);
+    boolean existsByNameAndDeletedFalse(String name);
 
-    boolean existsByNameAndIdNot(
+    boolean existsByNameAndDeletedFalseAndIdNot(
             String name,
             Long id
     );

@@ -32,7 +32,8 @@ FROM eclipse-temurin:25-jre
 WORKDIR /app
 
 # Create non-root application user
-RUN useradd --system --uid 10001 appuser
+RUN apt-get update && apt-get install -y --no-install-recommends curl && rm -rf /var/lib/apt/lists/* \
+    && useradd --system --uid 10001 appuser
 
 # Copy packaged application
 COPY --from=builder /app/target/*.jar app.jar

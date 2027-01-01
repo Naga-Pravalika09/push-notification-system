@@ -21,7 +21,10 @@ class PushTemplateRepositoryTest extends RepositoryTestSupport {
         assertTrue(templates.findById(t.getId()).orElseThrow().isDeleted());
         assertTrue(templates.findByIdAndDeletedFalse(t.getId()).isEmpty());
         assertTrue(templates.findByNameAndDeletedFalse("old").isEmpty());
-        assertTrue(templates.existsByName("old"));
+        assertFalse(templates.existsByNameAndDeletedFalse("old"));
+        var replacement = create("old");
+        assertNotEquals(t.getId(), replacement.getId());
+        assertTrue(templates.findById(t.getId()).orElseThrow().isDeleted());
     }
 
     @Test
@@ -33,8 +36,8 @@ class PushTemplateRepositoryTest extends RepositoryTestSupport {
         var page = templates.findAllByDeletedFalse(PageRequest.of(1, 1, Sort.by("id")));
         assertEquals(2, page.getTotalElements());
         assertEquals(c.getId(), page.getContent().getFirst().getId());
-        assertFalse(templates.existsByNameAndIdNot("alpha", a.getId()));
-        assertTrue(templates.existsByNameAndIdNot("alpha", c.getId()));
+        assertFalse(templates.existsByNameAndDeletedFalseAndIdNot("alpha", a.getId()));
+        assertTrue(templates.existsByNameAndDeletedFalseAndIdNot("alpha", c.getId()));
     }
 
     @Test

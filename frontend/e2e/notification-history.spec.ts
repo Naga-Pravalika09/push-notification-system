@@ -1,58 +1,16 @@
 
 import { test, expect } from '@playwright/test';
+import { loginAsOps, createNotification } from './helpers.js';
 
 test.describe('Notification history', () => {
 
     test.beforeEach(async ({ page }) => {
-        const email = process.env.E2E_EMAIL;
-        const password = process.env.E2E_PASSWORD;
-
-        expect(email).toBeTruthy();
-        expect(password).toBeTruthy();
-
-        await page.goto('/login');
-
-        await page.getByRole('textbox', { name: 'Email address' })
-            .fill(email!);
-
-        await page.getByRole('textbox', { name: 'Password' })
-            .fill(password!);
-
-        await page.getByRole('button', { name: 'Sign in' }).click();
-
-        await expect(page).toHaveURL(/\/dashboard$/, {
-            timeout: 15000,
-        });
+        await loginAsOps(page);
     });
 
     test('should filter notifications by user ID', async ({ page }) => {
 
-        // 1. Create notification test data.
-        await page.goto('/send');
-
-        await page.getByText('Custom', { exact: true }).click();
-
-        await page.getByRole('textbox', { name: 'User ID' })
-            .fill('45');
-
-        await page.getByRole('textbox', { name: 'Notification title' })
-            .fill('History Filter E2E Test');
-
-        await page.getByRole('textbox', { name: 'Notification body' })
-            .fill('Testing notification history filtering.');
-
-        await page.getByRole('button', {
-            name: 'Send notification',
-        }).click();
-
-        // Wait until backend confirms notification creation.
-        await expect(
-            page.getByRole('heading', { name: 'Delivery result' })
-        ).toBeVisible({ timeout: 15000 });
-
-        await expect(
-            page.getByText(/Notification ID: #\d+/)
-        ).toBeVisible();
+        await createNotification(page, 'History Filter E2E Test');
 
         // 2. Open notification history.
         await page.goto('/history');
@@ -88,13 +46,9 @@ test.describe('Notification history', () => {
     test('should show validation error for an invalid date range', async ({ page }) => {
         await page.goto('/history');
 
-        await page.getByRole('textbox', {
-            name: 'From date (UTC)',
-        }).fill('2026-12-31');
+        await page.getByLabel('From date (UTC)').fill('2026-12-31');
 
-        await page.getByRole('textbox', {
-            name: 'To date (UTC)',
-        }).fill('2026-12-01');
+        await page.getByLabel('To date (UTC)').fill('2026-12-01');
 
         await page.getByRole('button', {
             name: 'Apply filters',
@@ -111,6 +65,7 @@ test.describe('Notification history', () => {
     });
 
     test('should open notification details', async ({ page }) => {
+        await createNotification(page, 'History Details E2E Test');
         await page.goto('/history?userId=45&page=1&size=10');
 
         // Wait for an existing notification.

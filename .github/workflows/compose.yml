@@ -1,0 +1,28 @@
+name: Fresh-clone Compose smoke test
+on:
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  compose:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - name: Generate disposable local credentials
+        run: python3 scripts/setup-local.py
+      - name: Build and start
+        run: docker compose up --build --wait
+      - name: Load seed users and check authenticated API
+        run: |
+          python3 scripts/seed-local.py
+          curl -fsS http://127.0.0.1:3000/health
+          curl -fsS http://127.0.0.1:8081/actuator/health
+          token=$(python3 scripts/generate-token.py --user 45)
+          echo "::add-mask::$token"
+          curl -fsS -H "Authorization: Bearer $token" http://127.0.0.1:3000/api/me | jq -e '.id == 45 and .role == "OPS"'
+      - name: Stop isolated CI containers
+        if: always()
+        run: docker compose down
