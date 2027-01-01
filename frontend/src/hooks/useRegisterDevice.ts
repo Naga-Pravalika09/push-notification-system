@@ -1,17 +1,16 @@
 import { useMutation } from '@tanstack/react-query'
-import { registerDevice } from '../api/deviceApi'
-import { generateFcmToken } from '../services/pushNotificationService'
+import { useAuth } from './useAuth'
+import { reconcileBrowserRegistration } from '../services/browserRegistration'
 
 // Generate and persist the browser's registration token.
 export function useRegisterDevice() {
+    const { user } = useAuth()
     return useMutation({
         mutationFn: async () => {
-            const token = await generateFcmToken()
-
-            return registerDevice({
-                token,
-                platform: 'WEB',
-            })
+            if (!user) throw new Error('Sign in again.')
+            const result = await reconcileBrowserRegistration(user, true)
+            if (!result) throw new Error('Unable to register browser.')
+            return result
         },
     })
 }

@@ -54,10 +54,9 @@ export default function DeviceRegistrationPage() {
                     <Button
                         leftSection={<Bell size={18} />}
                         loading={registration.isPending}
-                        disabled={registration.isSuccess}
                         onClick={() => registration.mutate()}
                     >
-                        Enable push notifications
+                        Enable or refresh push notifications
                     </Button>
 
                     {registration.isSuccess && (

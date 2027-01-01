@@ -101,6 +101,15 @@ public class DeviceService {
         deviceRepository.delete(device);
     }
 
+    // Idempotent removal by token also handles registrations predating browser-side ID storage.
+    @Transactional
+    public void removeOwnToken(String token) {
+        Long userId = currentUser.getUserId();
+        deviceRepository.findByToken(token)
+                .filter(device -> device.getUser().getId().equals(userId))
+                .ifPresent(deviceRepository::delete);
+    }
+
     private boolean isDuplicateKey(
             DataIntegrityViolationException exception) {
 

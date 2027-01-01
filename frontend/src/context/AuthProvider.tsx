@@ -11,6 +11,8 @@ import type { User } from 'firebase/auth'
 
 import { auth } from '../config/firebase'
 import { queryClient } from '../config/queryClient'
+import { notifications } from '@mantine/notifications'
+import { unregisterBrowser } from '../services/browserRegistration'
 import { AuthContext } from './AuthContext'
 
 interface AuthProviderProps {
@@ -46,8 +48,16 @@ export function AuthProvider({
     }
 
     const logout = async () => {
-        await signOut(auth)
-        queryClient.clear()
+        const current = auth.currentUser
+        try {
+            if (current) await unregisterBrowser(current)
+            await signOut(auth)
+            queryClient.clear()
+        } catch (error) {
+            notifications.show({ color: 'red', title: 'Sign out failed',
+                message: error instanceof Error ? error.message : 'Try again.' })
+            throw error
+        }
     }
 
     return (

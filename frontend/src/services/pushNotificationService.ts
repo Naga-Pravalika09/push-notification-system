@@ -1,5 +1,6 @@
 import {
     getMessaging,
+    deleteToken,
     getToken,
     isSupported,
     onMessage,
@@ -28,7 +29,7 @@ async function registerServiceWorker() {
 }
 
 // Request permission and generate a browser FCM token.
-export async function generateFcmToken(): Promise<string> {
+export async function generateFcmToken(interactive = true): Promise<string> {
     if (
         !('Notification' in window) ||
         !('serviceWorker' in navigator)
@@ -42,17 +43,17 @@ export async function generateFcmToken(): Promise<string> {
         throw new Error('Firebase VAPID key is missing.')
     }
 
-    const permission = await Notification.requestPermission()
+    if (!(await isSupported())) {
+        throw new Error('Firebase messaging is unavailable in this browser.')
+    }
+
+    const permission = interactive
+        ? await Notification.requestPermission()
+        : Notification.permission
 
     if (permission !== 'granted') {
         throw new Error(
             'Notification permission was not granted.',
-        )
-    }
-
-    if (!(await isSupported())) {
-        throw new Error(
-            'Firebase messaging is unavailable in this browser.',
         )
     }
 
@@ -92,7 +93,19 @@ export async function listenForMessages() {
             {
                 body: payload.notification?.body ?? '',
                 tag: payload.messageId,
+                data: { appLink: payload.data?.linkUrl },
             },
         )
     })
+}
+
+// Invalidate the browser's subscription, independently of Firebase Auth sign-out.
+export async function revokeFcmToken(): Promise<void> {
+    if (!(await isSupported())) return
+    await deleteToken(getMessaging(firebaseApp))
+    const registration = await navigator.serviceWorker.getRegistration()
+    if (registration) {
+        const displayed = await registration.getNotifications()
+        displayed.forEach(notification => notification.close())
+    }
 }

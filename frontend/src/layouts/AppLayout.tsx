@@ -64,9 +64,11 @@ export default function AppLayout({
         .toUpperCase()
 
     const handleLogout = async () => {
-        await logout()
-        close()
-        navigate('/login', { replace: true })
+        try {
+            await logout()
+            close()
+            navigate('/login', { replace: true })
+        } catch { /* AuthProvider displays the failure. */ }
     }
 
     return (

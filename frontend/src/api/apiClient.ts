@@ -13,7 +13,7 @@ export const apiClient = axios.create({
 apiClient.interceptors.request.use(async (config) => {
     const user = auth.currentUser
 
-    if (user) {
+    if (user && !config.headers.has('Authorization')) {
         const token = await user.getIdToken()
 
         config.headers.set(
