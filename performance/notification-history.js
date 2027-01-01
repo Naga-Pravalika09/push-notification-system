@@ -7,7 +7,7 @@ export const options = {
     duration: '30s',
 };
 
-const BASE_URL = 'http://localhost:8081';
+const BASE_URL = __ENV.BASE_URL || 'http://localhost:8081';
 
 export default function () {
     const response = http.get(
