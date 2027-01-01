@@ -25,8 +25,6 @@ public interface NotificationDeliveryRepository
             value = """
             SELECT d.*
             FROM notification_delivery d
-            INNER JOIN notification n
-                ON n.id = d.notification_id
             WHERE d.status = 'QUEUED'
               AND d.next_retry_at <= CURRENT_TIMESTAMP(6)
             ORDER BY d.next_retry_at ASC, d.id ASC
