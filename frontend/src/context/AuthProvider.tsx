@@ -8,7 +8,7 @@ import {
 } from 'firebase/auth'
 
 import type { SessionUser } from '../config/authSession'
-import { clearLocalSession, restoreLocalToken, setLocalSession } from '../config/authSession'
+import { clearLocalSession, getSessionUser, restoreLocalToken, setLocalSession } from '../config/authSession'
 import { apiClient } from '../api/apiClient'
 import type { CurrentUserResponse } from '../types/user'
 
@@ -73,14 +73,16 @@ export function AuthProvider({
     }
 
     const logout = async () => {
+        try {
         if (!auth) {
+            const current = getSessionUser()
+            if (current) await unregisterBrowser(current)
             clearLocalSession()
             setUser(null)
             queryClient.clear()
             return
         }
         const current = auth.currentUser
-        try {
             if (current) await unregisterBrowser(current)
             await signOut(auth)
             queryClient.clear()

@@ -1,10 +1,11 @@
 import axios from 'axios'
 import type { SessionUser } from '../config/authSession'
-import { auth } from '../config/firebase'
+import { localAuthMode } from '../config/firebase'
+import { getSessionUser } from '../config/authSession'
 import { registerDevice, removeDevice, removeDeviceByToken } from '../api/deviceApi'
 import { generateFcmToken, revokeFcmToken } from './pushNotificationService'
 
-const key = 'push-browser-registration-v1'
+const key = localAuthMode ? 'push-mock-registration-v1' : 'push-browser-registration-v1'
 type Registration = { uid: string; ids: number[] }
 function read(): Registration | null {
     try {
@@ -38,8 +39,8 @@ async function removeId(id: number, bearer: string) {
 
 export function reconcileBrowserRegistration(user: SessionUser, interactive = false) {
     return serialize(async () => {
-        if (auth?.currentUser?.uid !== user.uid) throw new Error('Account changed. Try again.')
-        if (!interactive && (!('Notification' in window) || Notification.permission !== 'granted')) return null
+        if (getSessionUser()?.uid !== user.uid) throw new Error('Account changed. Try again.')
+        if (!interactive && (localAuthMode ? !read() : (!('Notification' in window) || Notification.permission !== 'granted'))) return null
         let existing = read()
         if (existing && existing.uid !== user.uid) {
             // Never transfer a token owned by another user. Invalidate the old subscription first.
@@ -49,16 +50,16 @@ export function reconcileBrowserRegistration(user: SessionUser, interactive = fa
         }
         const bearer = await user.getIdToken()
         let token = await generateFcmToken(interactive)
-        if (auth?.currentUser?.uid !== user.uid) throw new Error('Account changed. Try again.')
+        if (getSessionUser()?.uid !== user.uid) throw new Error('Account changed. Try again.')
         const result = await registerDevice({ token, platform: 'WEB' }, bearer).catch(async error => {
             if (!axios.isAxiosError(error) || error.response?.status !== 409) throw error
             // Legacy registration on a shared browser: rotate rather than taking over its token.
             await revokeFcmToken()
             token = await generateFcmToken(false)
-            if (auth?.currentUser?.uid !== user.uid) throw new Error('Account changed. Try again.')
+            if (getSessionUser()?.uid !== user.uid) throw new Error('Account changed. Try again.')
             return registerDevice({ token, platform: 'WEB' }, bearer)
         })
-        if (auth?.currentUser?.uid !== user.uid) {
+        if (getSessionUser()?.uid !== user.uid) {
             await removeId(result.id, bearer)
             throw new Error('Account changed. Try again.')
         }
@@ -79,7 +80,7 @@ export function unregisterBrowser(user: SessionUser) {
         try {
             const bearer = await user.getIdToken()
             for (const id of existing?.ids ?? []) await removeId(id, bearer)
-            if ('Notification' in window && Notification.permission === 'granted') {
+            if (localAuthMode || ('Notification' in window && Notification.permission === 'granted')) {
                 try {
                     const token = await generateFcmToken(false)
                     await removeDeviceByToken(token, bearer)
@@ -91,6 +92,7 @@ export function unregisterBrowser(user: SessionUser) {
         } catch {
             // If the server is offline, successful provider invalidation also prevents future delivery.
         }
+        if (localAuthMode && !serverRemoved) throw new Error("Unable to remove mock registration. Try again.")
         try {
             await revokeFcmToken()
         } catch {

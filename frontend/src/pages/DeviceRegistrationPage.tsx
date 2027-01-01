@@ -14,6 +14,7 @@ import {
     CheckCircle,
 } from 'lucide-react'
 
+import { localAuthMode } from '../config/firebase'
 import { useRegisterDevice } from '../hooks/useRegisterDevice'
 import { getErrorMessage } from '../utils/getErrorMessage'
 import axios from 'axios'
@@ -48,7 +49,7 @@ export default function DeviceRegistrationPage() {
                     </Group>
 
                     <Text c="dimmed" size="sm">
-                        Register this browser to receive push notifications.
+                        {localAuthMode ? "Register a simulated device. No real push messages are delivered in local mock mode." : "Register this browser to receive push notifications."}
                     </Text>
 
                     <Button
@@ -56,7 +57,7 @@ export default function DeviceRegistrationPage() {
                         loading={registration.isPending}
                         onClick={() => registration.mutate()}
                     >
-                        Enable or refresh push notifications
+                        {localAuthMode ? "Register or refresh mock device" : "Enable or refresh push notifications"}
                     </Button>
 
                     {registration.isSuccess && (

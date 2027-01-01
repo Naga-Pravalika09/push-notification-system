@@ -1,5 +1,6 @@
 
 import { test, expect } from '@playwright/test';
+import { loginAsOps, local, secretLabel } from './helpers';
 
 test.describe('Login page', () => {
 
@@ -10,12 +11,10 @@ test.describe('Login page', () => {
             page.getByRole('heading', { name: 'Welcome back' })
         ).toBeVisible();
 
-        await expect(
-            page.getByRole('textbox', { name: 'Email address' })
-        ).toBeVisible();
+        if (!local) await expect(page.getByLabel('Email address')).toBeVisible();
 
         await expect(
-            page.getByRole('textbox', { name: 'Password' })
+            page.getByLabel(secretLabel, { exact: true })
         ).toBeVisible();
 
         await expect(
@@ -26,9 +25,7 @@ test.describe('Login page', () => {
     test('should prevent submission when credentials are empty', async ({ page }) => {
         await page.goto('/login');
 
-        const email = page.getByRole('textbox', {
-            name: 'Email address',
-        });
+        const email = page.getByLabel(local ? secretLabel : 'Email address', { exact: true });
 
         await page.getByRole('button', { name: 'Sign in' }).click();
 
@@ -42,25 +39,7 @@ test.describe('Login page', () => {
     });
 
     test('should log in successfully as an OPS user', async ({ page }) => {
-        const email = process.env.E2E_EMAIL;
-        const password = process.env.E2E_PASSWORD;
-
-        expect(email, 'E2E_EMAIL must be configured').toBeTruthy();
-        expect(password, 'E2E_PASSWORD must be configured').toBeTruthy();
-
-        await page.goto('/login');
-
-        await page.getByRole('textbox', { name: 'Email address' })
-            .fill(email!);
-
-        await page.getByRole('textbox', { name: 'Password' })
-            .fill(password!);
-
-        await page.getByRole('button', { name: 'Sign in' }).click();
-
-        await expect(page).toHaveURL(/\/dashboard$/, {
-            timeout: 15000,
-        });
+        await loginAsOps(page);
 
         await expect(
             page.getByText('Operations User').first()

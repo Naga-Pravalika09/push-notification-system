@@ -8,6 +8,7 @@ import {
 
 import {
     firebaseApp,
+    localAuthMode,
     firebaseConfig,
     vapidKey,
 } from '../config/firebase'
@@ -30,7 +31,15 @@ async function registerServiceWorker() {
 
 // Request permission and generate a browser FCM token.
 export async function generateFcmToken(interactive = true): Promise<string> {
-    if (!firebaseApp) throw new Error('Browser push requires Firebase mode. Use a test token for local mock delivery.')
+    if (localAuthMode) {
+        const key = 'push-local-mock-token'
+        const existing = localStorage.getItem(key)
+        if (existing) return existing
+        const token = 'mock-browser-' + crypto.randomUUID()
+        localStorage.setItem(key, token)
+        return token
+    }
+    if (!firebaseApp) throw new Error('Firebase messaging is not configured.')
     if (
         !('Notification' in window) ||
         !('serviceWorker' in navigator)
@@ -102,7 +111,11 @@ export async function listenForMessages() {
 
 // Invalidate the browser's subscription, independently of Firebase Auth sign-out.
 export async function revokeFcmToken(): Promise<void> {
-    if (!firebaseApp || !(await isSupported())) return
+    if (localAuthMode) {
+        localStorage.removeItem('push-local-mock-token')
+        return
+    }
+    if (!firebaseApp || !(await isSupported())) throw new Error('Browser messaging is unavailable.')
     const deleted = await deleteToken(getMessaging(firebaseApp))
     if (!deleted) throw new Error("Browser push subscription could not be revoked.")
     const registration = await navigator.serviceWorker.getRegistration()
