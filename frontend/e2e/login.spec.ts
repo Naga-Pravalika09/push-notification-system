@@ -1,6 +1,5 @@
-
 import { test, expect } from '@playwright/test';
-import { loginAsOps, local, secretLabel } from './helpers.js';
+import { loginAsOps, local, credentialInput } from './helpers.js';
 
 test.describe('Login page', () => {
 
@@ -11,11 +10,13 @@ test.describe('Login page', () => {
             page.getByRole('heading', { name: 'Welcome back' })
         ).toBeVisible();
 
-        if (!local) await expect(page.getByLabel('Email address')).toBeVisible();
+        if (!local) {
+            await expect(
+                page.getByLabel('Email address')
+            ).toBeVisible();
+        }
 
-        await expect(
-            page.getByLabel(secretLabel, { exact: true })
-        ).toBeVisible();
+        await expect(credentialInput(page)).toBeVisible();
 
         await expect(
             page.getByRole('button', { name: 'Sign in' })
@@ -25,13 +26,15 @@ test.describe('Login page', () => {
     test('should prevent submission when credentials are empty', async ({ page }) => {
         await page.goto('/login');
 
-        const email = page.getByLabel(local ? secretLabel : 'Email address', { exact: true });
+        const requiredInput = local
+            ? credentialInput(page)
+            : page.getByLabel('Email address');
 
         await page.getByRole('button', { name: 'Sign in' }).click();
 
-        await expect(email).toBeFocused();
+        await expect(requiredInput).toBeFocused();
 
-        const isInvalid = await email.evaluate((element) => {
+        const isInvalid = await requiredInput.evaluate((element) => {
             return element.matches(':invalid');
         });
 

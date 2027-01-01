@@ -57,7 +57,13 @@ test.describe('Send notification', () => {
             resultCard.getByText('Status', { exact: true })
         ).toBeVisible();
 
-        await expect(resultCard.getByText('SENT', { exact: true })).toBeVisible({ timeout: 20000 });
+        const statusRow = resultCard
+            .getByText('Status', { exact: true })
+            .locator('..');
+
+        await expect(
+            statusRow.getByText('SENT', { exact: true })
+        ).toBeVisible({ timeout: 20000 });
 
         // Verify that the attempt count is displayed.
         await expect(

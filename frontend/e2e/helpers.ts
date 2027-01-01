@@ -1,7 +1,12 @@
 import { expect, type Page } from '@playwright/test'
 
 export const local = process.env.VITE_AUTH_MODE === 'local'
-export const secretLabel = local ? 'Development JWT' : 'Password'
+export function credentialInput(page: Page) {
+    return page.getByPlaceholder(
+        local ? 'Paste a local development token' : 'Enter your password',
+        { exact: true }
+    )
+}
 export async function loginAsOps(page: Page) {
     const password = local ? process.env.E2E_JWT : process.env.E2E_PASSWORD
     expect(password, 'Configure the E2E login token or password').toBeTruthy()
@@ -10,7 +15,7 @@ export async function loginAsOps(page: Page) {
         expect(process.env.E2E_EMAIL).toBeTruthy()
         await page.getByLabel('Email address').fill(process.env.E2E_EMAIL!)
     }
-    await page.getByLabel(secretLabel, { exact: true }).fill(password!)
+    await credentialInput(page).fill(password!)
     await page.getByRole('button', { name: 'Sign in' }).click()
     await expect(page).toHaveURL(/\/dashboard$/, { timeout: 15000 })
 }
@@ -28,7 +33,7 @@ export async function createNotification(page: Page, title: string) {
     await seedDevice(page)
     await page.goto('/send')
     await page.getByText('Custom', { exact: true }).click()
-    await page.getByLabel('User ID').fill('45')
+    await page.getByRole('textbox', { name: 'User ID' }).fill('45')
     await page.getByLabel('Notification title').fill(title)
     await page.getByLabel('Notification body').fill('Testing notification delivery.')
     await page.getByRole('button', { name: 'Send notification' }).click()
