@@ -81,3 +81,41 @@ conflicts carefully. No remote changes or deployments were performed.
    service mutation/coverage thresholds; fix any regressions.
 6. Check GitHub Actions PR status, review changes, then merge only after
    approval. Use the deployment plan for separately approved staging rollout.
+## Follow-up Local Verification
+
+Date: 2027-01-02
+
+The following results supersede the earlier unverified
+statuses where successful local execution was confirmed.
+
+| Verification | Actual Result |
+|---|---|
+| Backend tests | 227 passed, zero failures, errors or skips |
+| JaCoCo coverage gate | Passed |
+| PIT mutation threshold | Passed |
+| Frontend ESLint | Passed |
+| Frontend TypeScript and Vite build | Passed |
+| Docker Compose | All three services healthy |
+| Manual mock notification workflow | Passed |
+| E2E consecutive runs | Three successful runs |
+| Firebase login | Passed |
+| Real Firebase device registration | Passed |
+| Real browser notification reception | Confirmed |
+| Device removal on logout | Zero remaining for tested device |
+| Device conflict recovery | HTTP 409 followed by 201 |
+| Production development-JWT rejection | HTTP 401 |
+| Performance dataset | 120,019 notifications |
+| k6 HTTP failure rate | 0% |
+| k6 P95 response time | 156.95 ms |
+| Credential tracking check | Checked sensitive paths not tracked |
+
+Remaining verification:
+- GitHub Actions execution on the pull request.
+- Actual staging and production deployment.
+- Exact target TiDB compatibility.
+- Independent foreground/background click-navigation evidence.
+- Production service-to-service identity configuration.
+- Sustained and higher-concurrency load testing.
+
+CI/CD uses GitHub Actions following the updated
+capstone requirement.
