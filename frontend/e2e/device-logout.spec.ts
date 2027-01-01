@@ -13,7 +13,7 @@ test('mock device is refreshed and removed before logout', async ({ page }) => {
     await page.reload()
     await page.getByRole('button', { name: 'Register or refresh mock device' }).click()
     await expect(page.getByText(`Device ID: ${id}`, { exact: false })).toBeVisible()
-    await page.getByText('Sign out', { exact: true }).click()
+    await page.getByRole('button', { name: 'Sign out', exact: true }).click()
     await expect(page).toHaveURL(/\/login$/)
     const response = await page.request.delete(`/api/devices/${id}`, {
         headers: { Authorization: `Bearer ${process.env.E2E_JWT}` },

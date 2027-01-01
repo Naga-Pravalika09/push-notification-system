@@ -46,13 +46,9 @@ test.describe('Notification history', () => {
     test('should show validation error for an invalid date range', async ({ page }) => {
         await page.goto('/history');
 
-        await page.getByRole('textbox', {
-            name: 'From date (UTC)',
-        }).fill('2026-12-31');
+        await page.getByLabel('From date (UTC)').fill('2026-12-31');
 
-        await page.getByRole('textbox', {
-            name: 'To date (UTC)',
-        }).fill('2026-12-01');
+        await page.getByLabel('To date (UTC)').fill('2026-12-01');
 
         await page.getByRole('button', {
             name: 'Apply filters',
