@@ -59,3 +59,22 @@ Vercel root is frontend; build with Node 22 and VITE_FIREBASE_* public settings,
 VITE_AUTH_MODE=firebase. frontend/vercel.json retains the original Render API
 target and adds explicit SPA routes; verify the target belongs to your deployment.
 These settings are not evidence that a deployment is live or healthy.
+
+## Production deployment verification - 2027-01-02
+
+- Render backend deployed successfully after the TiDB migration hotfix.
+- Vercel frontend authenticated a provisioned Firebase OPS account.
+- TiDB migrations V8 and V9 completed successfully.
+- V9 uses an indexed VIRTUAL generated column for active template names.
+- A production notification reached SENT on its first delivery attempt.
+- GitHub Actions checks passed before merging the hotfix.
+
+The failed V9 migration was recovered after confirming a backup,
+inspecting the unchanged template schema, testing the corrected
+migration in an isolated database, and removing only its failed
+Flyway history entry.
+
+The previous local MySQL volume was preserved. A new isolated
+Compose environment passed startup and health verification.
+
+This deployment uses Render and Vercel, not AWS.

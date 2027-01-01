@@ -3171,3 +3171,16 @@ and verification are completed.
 ## Remediation implementation notes
 
 The current operational instructions and verification limitations are in the root README and docs/remediation-verification.md. V8 and V9 are additive Flyway migrations; do not edit previously applied migrations. The optional Firebase Compose override is for real local demonstration, while default Compose and PR E2E use mock FCM. DELETE /api/devices/by-token is ownership-scoped and idempotent, accepting the existing device-registration JSON (token/platform); it supports logout cleanup. A Firebase token belonging to another user must not be reassigned: revoke and rotate the browser subscription before registering under the new account. The worker's database status SENT confirms provider acceptance, not device receipt.
+
+## Final database compatibility decision
+
+Migration V9 uses a VIRTUAL generated active_name column with
+a unique index. This preserves active template name uniqueness
+while permitting reuse of soft-deleted names on MySQL and TiDB.
+
+The worker uses a singleton database lock to serialize delivery
+processing. Provider acceptance and database commit are not
+atomic, so exactly-once delivery is not guaranteed.
+
+See docs/final-verification.md for measured verification evidence
+and outstanding integration limitations.

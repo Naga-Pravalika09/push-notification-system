@@ -1,4 +1,4 @@
-# Push Notification System
+﻿# Push Notification System
 
 Spring Boot API and durable MySQL delivery queue, React operations console,
 Firebase Cloud Messaging adapter, and a mock provider for local development.
@@ -87,4 +87,14 @@ Never use local JWTs in production. See [deployment plan](docs/deployment-plan.m
   Real Firebase push requires a separate manual/browser integration test.
 
 The GitHub Actions workflows define checks, not proof that checks
-passed. Deployment is deliberately not automatic.
+passed. GitHub Actions verifies changes. The configured Render service automatically deploys merged changes from main.
+
+
+## Final verification
+
+See [Final Verification Report](docs/final-verification.md)
+for executed tests, performance results, production deployment
+evidence and remaining limitations.
+
+The application has been deployed using Render, Vercel and TiDB Cloud.
+The AWS architecture remains a proposed deployment plan.
