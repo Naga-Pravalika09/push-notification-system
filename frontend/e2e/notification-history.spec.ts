@@ -1,6 +1,6 @@
 
 import { test, expect } from '@playwright/test';
-import { loginAsOps, createNotification } from './helpers';
+import { loginAsOps, createNotification } from './helpers.js';
 
 test.describe('Notification history', () => {
 

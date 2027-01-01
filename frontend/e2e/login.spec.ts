@@ -1,6 +1,6 @@
 
 import { test, expect } from '@playwright/test';
-import { loginAsOps, local, secretLabel } from './helpers';
+import { loginAsOps, local, secretLabel } from './helpers.js';
 
 test.describe('Login page', () => {
 

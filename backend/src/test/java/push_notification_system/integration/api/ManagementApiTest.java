@@ -31,6 +31,22 @@ class ManagementApiTest extends ApiTestSupport {
     }
 
     @Test
+    void removesOnlyOwnTokenAndAllowsRepeatedRemoval() throws Exception {
+        send(D, user, DEVICE).andExpect(status().isCreated());
+        String other = token(account(UserRole.USER), "USER");
+        call(delete(D + "/by-token").contentType("application/json").content(DEVICE), other)
+                .andExpect(status().isNoContent());
+        users.flush();
+        assertEquals(1, sql.queryForObject("SELECT COUNT(*) FROM device WHERE user_id=?", Integer.class, userId));
+        call(delete(D + "/by-token").contentType("application/json").content(DEVICE), user)
+                .andExpect(status().isNoContent());
+        call(delete(D + "/by-token").contentType("application/json").content(DEVICE), user)
+                .andExpect(status().isNoContent());
+        users.flush();
+        assertEquals(0, sql.queryForObject("SELECT COUNT(*) FROM device WHERE user_id=?", Integer.class, userId));
+    }
+
+    @Test
     void rejectsTakingOverAnotherDevice() throws Exception {
         send(D, user, DEVICE).andExpect(status().isCreated());
         send(D, token(account(UserRole.USER), "USER"), DEVICE).andExpect(status().isConflict());

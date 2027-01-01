@@ -26,14 +26,14 @@ export function AuthProvider({
                                  children,
                              }: AuthProviderProps) {
     const [user, setUser] = useState<SessionUser | null>(null)
-    const [loading, setLoading] = useState(true)
+    const [loading, setLoading] = useState(() => Boolean(auth || restoreLocalToken()))
 
     // Restore the Firebase session after a page refresh.
     useEffect(() => {
         if (!auth) {
             const token = restoreLocalToken()
             let active = true
-            if (!token) { setLoading(false); return }
+            if (!token) return
             void apiClient.get<CurrentUserResponse>('/me', {
                 headers: { Authorization: `Bearer ${token}` },
             }).then(({ data }) => {
@@ -74,15 +74,15 @@ export function AuthProvider({
 
     const logout = async () => {
         try {
-        if (!auth) {
-            const current = getSessionUser()
-            if (current) await unregisterBrowser(current)
-            clearLocalSession()
-            setUser(null)
-            queryClient.clear()
-            return
-        }
-        const current = auth.currentUser
+            if (!auth) {
+                const current = getSessionUser()
+                if (current) await unregisterBrowser(current)
+                clearLocalSession()
+                setUser(null)
+                queryClient.clear()
+                return
+            }
+            const current = auth.currentUser
             if (current) await unregisterBrowser(current)
             await signOut(auth)
             queryClient.clear()

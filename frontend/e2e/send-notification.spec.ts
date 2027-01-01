@@ -1,6 +1,6 @@
 
 import { test, expect } from '@playwright/test';
-import { loginAsOps, seedDevice } from './helpers';
+import { loginAsOps, seedDevice } from './helpers.js';
 
 test.describe('Send notification', () => {
     test('OPS user can send a custom notification to a user', async ({ page }) => {

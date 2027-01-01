@@ -3,6 +3,10 @@
     {
       "source": "/api/:path*",
       "destination": "https://push-notification-system-ylyg.onrender.com/api/:path*"
+    },
+    {
+      "source": "/((?!api/|assets/|firebase-messaging-sw.js|favicon.ico).*)",
+      "destination": "/index.html"
     }
   ]
 }

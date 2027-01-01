@@ -1,6 +1,6 @@
 
 import { test, expect } from '@playwright/test';
-import { loginAsOps } from './helpers';
+import { loginAsOps } from './helpers.js';
 
 test.describe('Template management', () => {
     test('OPS user can create, edit and delete a template', async ({ page }) => {

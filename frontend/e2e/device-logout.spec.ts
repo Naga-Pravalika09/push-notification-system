@@ -1,5 +1,5 @@
 import { test, expect } from '@playwright/test'
-import { local, loginAsOps } from './helpers'
+import { local, loginAsOps } from './helpers.js'
 
 test('mock device is refreshed and removed before logout', async ({ page }) => {
     test.skip(!local, 'Mock mode only; real FCM requires a separate browser test')
