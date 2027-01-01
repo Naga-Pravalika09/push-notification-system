@@ -21,6 +21,10 @@ public interface NotificationDeliveryRepository
             NotificationStatus status
     );
 
+    // Serialize workers across instances using a persistent database row.
+    @Query(value = "SELECT id FROM notification_worker_lock WHERE id = 1 FOR UPDATE", nativeQuery = true)
+    Long lockWorker();
+
     @Query(
             value = """
             SELECT d.*
@@ -29,7 +33,7 @@ public interface NotificationDeliveryRepository
               AND d.next_retry_at <= CURRENT_TIMESTAMP(6)
             ORDER BY d.next_retry_at ASC, d.id ASC
             LIMIT 1
-            FOR UPDATE SKIP LOCKED
+            FOR UPDATE
             """,
             nativeQuery = true
     )

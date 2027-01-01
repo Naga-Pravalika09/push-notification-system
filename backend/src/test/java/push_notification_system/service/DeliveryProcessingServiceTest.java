@@ -53,6 +53,9 @@ class DeliveryProcessingServiceTest {
         assertFalse(service.processNextJob());
         verifyNoInteractions(fcm, retries, devices);
         verify(jobs, never()).flush();
+        var order = inOrder(jobs);
+        order.verify(jobs).lockWorker();
+        order.verify(jobs).findNextJobForUpdate();
     }
 
     @Test

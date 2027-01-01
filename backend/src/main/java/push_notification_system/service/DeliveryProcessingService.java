@@ -2,6 +2,7 @@ package push_notification_system.service;
 
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.transaction.annotation.Isolation;
 import push_notification_system.dto.response.RenderedNotification;
 import push_notification_system.entity.Device;
 import push_notification_system.entity.Notification;
@@ -36,8 +37,11 @@ public class DeliveryProcessingService {
     }
 
     // Claim and process one eligible job per transaction
-    @Transactional
+    @Transactional(isolation = Isolation.READ_COMMITTED)
     public boolean processNextJob() {
+
+        // Acquire before reading any jobs; the lock spans provider acceptance and parent aggregation.
+        deliveryRepository.lockWorker();
 
         NotificationDelivery delivery = deliveryRepository
                 .findNextJobForUpdate()

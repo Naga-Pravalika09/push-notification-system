@@ -37,7 +37,7 @@ public class PushTemplateService {
     public PushTemplateResponse create(
             PushTemplateRequest request) {
 
-        if (templateRepository.existsByName(request.name())) {
+        if (templateRepository.existsByNameAndDeletedFalse(request.name())) {
             throw new DuplicateResourceException(
                     "Template name already exists"
             );
@@ -101,7 +101,7 @@ public class PushTemplateService {
 
         PushTemplate template = findActiveTemplate(id);
 
-        if (templateRepository.existsByNameAndIdNot(
+        if (templateRepository.existsByNameAndDeletedFalseAndIdNot(
                 request.name(), id)) {
 
             throw new DuplicateResourceException(
