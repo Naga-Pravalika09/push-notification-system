@@ -93,3 +93,15 @@ Do not interpret a passing quality gate, a deployed application, or a single suc
 - Production Flyway V8 and V9 confirmed successful.
 
 The SERVICE trigger and retry tests used the local mock provider.
+
+## Real Firebase SERVICE API verification - 2027-01-02
+
+- SERVICE API triggered a template-based notification.
+- Actual Firebase browser notification was received.
+- Notification ID: 1
+- Final delivery status: SENT
+- Delivery attempts: 1
+- Last error: None
+
+The complete SERVICE-to-browser notification flow was
+successfully demonstrated in the local real-Firebase environment.
